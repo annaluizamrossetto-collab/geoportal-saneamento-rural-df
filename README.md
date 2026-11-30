@@ -21,7 +21,6 @@ python -m http.server 8080 --directory "C:\PIBIC\GEOPORTAL\webgis"
 | Camada (nome no painel) | Simbologia | Arquivo web |
 | :--- | :--- | :--- |
 | Limite DF | Contorno preto sólido | `dados/web/limite_df.json` |
-| Possíveis Ocupações Não Identificadas | Pontos vermelhos (rosa = em construção) | `dados/OCUPACOES_NAO_IDENTIFICADAS.geojson` |
 | Dispositivos de Drenagem (OSM) | Pontos por tipo (bueiro, canal, vala, bacia) | `dados/DISPOSITIVOS_DRENAGEM_OSM.geojson` |
 | Papa-Entulhos (SLU) | Ícone marrom | `dados/PAPA_ENTULHOS_SLU.geojson` |
 | Poços Cadastrados (SIAGAS) | Pontos por uso da água ou qualidade | `dados/POCOS_SIAGAS.geojson` |
@@ -69,7 +68,7 @@ O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda
 - **Shapefiles de download:** ficam em `dados/shapefile/`. Para gerar de novo (após atualizar um GeoJSON ou renomear uma camada), dê duplo clique em `C:\PIBIC\GEOPORTAL\UTILITÁRIOS\GERAR_SHAPEFILES.bat`. Se renomear uma camada no painel, troque o nome também na lista `CAMADAS` de `UTILITÁRIOS\gerar_shapefiles.py`.
 - **Cache do navegador:** ao editar `css/style.css` ou `js/app.js`, aumente a versão `?v=...` no `index.html`. Ao trocar algum dado, aumente `DATA_VERSION` no início de `js/app.js`.
 - **Dados do Censo 2022, renda, entorno e distância às redes:** `UTILITÁRIOS\censo2022\processar_censo.py` refaz tudo (setores, área rural de cada RA, distância das ocupações às redes CAESB, tabela por RA e campos dos assentamentos). Requer `pip install numpy opencv-python`. Depois aumente `DATA_VERSION` em `js/app.js` e rode `GERAR_SHAPEFILES.bat`.
-- **Ocupações não identificadas:** `UTILITÁRIOS\ocupacoes_nao_identificadas.py` cruza as edificações da SEDUH/IDE-DF (restituições 2016/2023) da Zona Rural com os lotes das Ocupações Identificadas e grava as que ficam fora de qualquer lote; depois rode `GERAR_SHAPEFILES.bat`.
+- **Complemento das ocupações:** `UTILITÁRIOS\complementar_ocupacoes.py` cruza as edificações da SEDUH/IDE-DF (restituições 2016/2023) da Zona Rural com os lotes das Ocupações Identificadas e grava em `dados/OCUPACOES_COMPLEMENTO_SEDUH.geojson` as que ficam fora de qualquer lote; `processar_censo.py` soma esse complemento à base. Depois rode `GERAR_SHAPEFILES.bat`.
 - **Dispositivos de drenagem:** `UTILITÁRIOS\drenagem_osm.py` baixa do OpenStreetMap (Overpass) bueiros/travessias, canais, valas e bacias e grava `dados/DISPOSITIVOS_DRENAGEM_OSM.geojson`; depois rode `GERAR_SHAPEFILES.bat`. Não é o cadastro da NOVACAP (pedido via LAI).
 - **Rede da zona urbana:** `UTILITÁRIOS\censo2022\redes_urbanas.py` separa a parte da rede completa (REDE_AGUA/REDE_ESGOTO) que fica fora da Zona Rural e grava `REDE_AGUA_URBANA.geojson` e `REDE_ESGOTO_URBANA.geojson` em `DADOS (geojson)` (roda junto com `processar_censo.py`).
 - **Dados leves do site (`dados/web/`):** `processar_censo.py` já roda `otimizar_web.py` (versão leve das camadas e blocos de lotes). Os GeoJSON originais ficam em `C:\PIBIC\GEOPORTAL\DADOS (geojson)` e não vão para o site.
