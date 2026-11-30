@@ -24,7 +24,6 @@ python -m http.server 8080 --directory "C:\PIBIC\GEOPORTAL\webgis"
 | Dispositivos de Drenagem (OSM) | Pontos por tipo (bueiro, canal, vala, bacia) | `dados/DISPOSITIVOS_DRENAGEM_OSM.geojson` |
 | Papa-Entulhos (SLU) | Ícone marrom | `dados/PAPA_ENTULHOS_SLU.geojson` |
 | Poços Cadastrados (SIAGAS) | Pontos por uso da água ou qualidade | `dados/POCOS_SIAGAS.geojson` |
-| Soluções individuais (estimativa) | Pontos por tipo de esgotamento ou destino do lixo | `dados/web/ocup_solucoes.json` |
 | Rede de Água Zona Rural | Linha azul `#0055ff` (espessura cresce com o zoom) | `dados/web/rede_agua_clip.json` |
 | Rede de Água Zona Urbana | Linha azul-clara `#38bdf8` (carrega só quando ligada) | `dados/web/rede_agua_urbana.json` |
 | Rede de Esgoto Zona Rural | Linha verde `#00cc44` (espessura cresce com o zoom) | `dados/web/rede_esgoto_clip.json` |
@@ -55,7 +54,6 @@ O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda
 11. **Ranking das RAs:** gráfico com o indicador escolhido na área rural e na área urbana de cada RA (botão *Ranking* na camada de saneamento).
 12. **Poços cadastrados (SIAGAS/SGB):** 1.187 poços do DF, coloridos pelo uso da água ou pela qualidade (cor e turbidez frente ao VMP da Portaria GM/MS nº 888/2021); popup com profundidade, níveis, vazão específica e análises. Gerado por `UTILITÁRIOS\censo2022\pocos_siagas.py` a partir de `DADOS (geojson)\SIAGAS_pocos_DF.csv`.
 13. **Prioridades:** botão na barra superior com o ranking visual das áreas mais vulneráveis (índice de vulnerabilidade 0–100, média de % sem rede de água, % com esgoto inadequado, % sem coleta de lixo e renda invertida), por setor censitário ou por RA. Clicar num item leva ao local no mapa.
-14. **Soluções individuais (estimativa):** cada ocupação recebe um tipo de esgotamento (fossa séptica, fossa rudimentar, rede, outro) ou destino do lixo (coleta, queima, outro) sorteado conforme a proporção do setor censitário no Censo 2022. **É uma estimativa ilustrativa, não um cadastro de fossas**; por isso não tem download.
 15. **Papa-Entulhos (SLU):** 28 pontos de entrega voluntária de entulho e volumosos.
 16. **Desempenho:** os dados do mapa ficam em `dados/web/` em versão leve (geometrias simplificadas, 5 casas decimais). As 219 mil ocupações são desenhadas em canvas como pontos e viram lotes no zoom 15, carregados por blocos. Camadas pesadas só carregam quando ligadas.
 17. **Exportar mapa:** botão *Exportar* gera PNG ou PDF (A4) do mapa como está na tela, com título, legenda, escala gráfica, norte e fontes (sem bibliotecas externas).
@@ -72,5 +70,5 @@ O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda
 - **Dados do Censo 2022, renda, entorno e distância às redes:** `UTILITÁRIOS\censo2022\processar_censo.py` refaz tudo (setores, área rural de cada RA, distância das ocupações às redes CAESB, tabela por RA e campos dos assentamentos). Requer `pip install numpy opencv-python`. Depois aumente `DATA_VERSION` em `js/app.js` e rode `GERAR_SHAPEFILES.bat`.
 - **Dispositivos de drenagem:** `UTILITÁRIOS\drenagem_osm.py` baixa do OpenStreetMap (Overpass) bueiros/travessias, canais, valas e bacias e grava `dados/DISPOSITIVOS_DRENAGEM_OSM.geojson`; depois rode `GERAR_SHAPEFILES.bat`. Não é o cadastro da NOVACAP (pedido via LAI).
 - **Rede da zona urbana:** `UTILITÁRIOS\censo2022\redes_urbanas.py` separa a parte da rede completa (REDE_AGUA/REDE_ESGOTO) que fica fora da Zona Rural e grava `REDE_AGUA_URBANA.geojson` e `REDE_ESGOTO_URBANA.geojson` em `DADOS (geojson)` (roda junto com `processar_censo.py`).
-- **Dados leves do site (`dados/web/`):** `processar_censo.py` já roda `otimizar_web.py` (versão leve das camadas e blocos de lotes) e `passo5_solucoes.py` (estimativa de soluções individuais). Os GeoJSON originais ficam em `C:\PIBIC\GEOPORTAL\DADOS (geojson)` e não vão para o site.
+- **Dados leves do site (`dados/web/`):** `processar_censo.py` já roda `otimizar_web.py` (versão leve das camadas e blocos de lotes). Os GeoJSON originais ficam em `C:\PIBIC\GEOPORTAL\DADOS (geojson)` e não vão para o site.
 - **Site publicado:** https://annaluizamrossetto-collab.github.io/geoportal-saneamento-rural-df/

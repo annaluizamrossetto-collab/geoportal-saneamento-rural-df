@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_33">
+    <link rel="stylesheet" href="css/style.css?v=20261130_35">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -189,26 +189,6 @@
                                 <select id="sel-pocos-cor" class="layer-sub-select" title="Cor dos poços">
                                     <option value="uso">Cor pelo uso da água</option>
                                     <option value="qualidade">Cor pela qualidade da água (cor e turbidez)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Fossas e destino do lixo (estimativa Censo 2022) -->
-                        <div class="layer-control-row has-sub" data-layer="fossas">
-                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
-                            <label class="switch-toggle">
-                                <input type="checkbox" id="chk-fossas">
-                                <span class="slider-round"></span>
-                            </label>
-                            <span class="layer-title">Fossas e Destino do Lixo (estimativa)</span>
-                            <span class="layer-symbol symbol-fossas" title="Pontos por lote mapeado"></span>
-                            <div class="row-actions">
-                                <button class="row-btn btn-zoom" data-zoom="fossas" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
-                            </div>
-                            <div class="layer-sub">
-                                <select id="sel-fossas-modo" class="layer-sub-select" title="O que mostrar">
-                                    <option value="esgoto">Esgoto: fossas sépticas e rudimentares</option>
-                                    <option value="lixo">Lixo: coletado, queimado ou outro destino</option>
                                 </select>
                             </div>
                         </div>
@@ -710,7 +690,6 @@
 
                 <h3>5. Soluções individuais</h3>
                 <p><b>Por setor e por RA (dado real):</b> a camada <i>Saneamento por RA</i> traz a proporção de domicílios com esgoto em fossa séptica (V00311), em fossa rudimentar (V00312), com lixo queimado na propriedade (V00399) e com água de poço profundo ou raso (V00112 + V00113), sobre os domicílios ocupados (V00001). Fossa séptica e poço aparecem em tons de azul (indicam o uso da solução, não um problema em si); fossa rudimentar e lixo queimado, em laranja.</p>
-                <p><b>Por lote (ilustração):</b> a camada <i>Fossas e Destino do Lixo</i> <b>não é um cadastro</b>: não existe base pública com a localização das fossas do DF. A proporção de cada tipo de esgotamento e destino do lixo de cada setor rural (Censo 2022) foi distribuída por sorteio entre os lotes mapeados do setor. O resultado mostra o padrão de cada região, não a situação de um lote específico.</p>
 
                 <h3>6. Outras camadas</h3>
                 <ul>
@@ -738,6 +717,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_33"></script>
+    <script src="js/app.js?v=20261130_35"></script>
 </body>
 </html>

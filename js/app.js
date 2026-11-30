@@ -22,6 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
         zoomSnap: window.matchMedia('(max-width: 640px)').matches ? 0.25 : 1
     });
 
+    // Popups: ao abrir, o mapa se desloca para não ficarem sob os botões do canto direito e do topo
+    L.Popup.mergeOptions({ autoPanPaddingTopLeft: L.point(20, 70), autoPanPaddingBottomRight: L.point(80, 50) });
+
     // Filtro global de zona (ver seção 6l)
     let filtroZona = 'todas';
     const SO_RURAL = ['rede_agua_clip', 'rede_esgoto_clip', 'zona_rural'];
@@ -129,7 +132,6 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_esgoto_full: 'paneEsgotoFull',
         saneamento_ra: 'paneSaneamento',
         pocos: 'panePocos',
-        fossas: 'paneFossas',
         papa_entulho: 'panePapaEntulho',
         drenagem: 'paneDrenagem'
     };
@@ -341,7 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // GERAR_SHAPEFILES.bat (com o mesmo nome em UTILITÁRIOS\gerar_shapefiles.py).
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
-        'limite_df', 'drenagem', 'papa_entulho', 'pocos', 'fossas', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
+        'limite_df', 'drenagem', 'papa_entulho', 'pocos', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
         'zona_rural', 'assentamentos', 'ocupacoes', 'ra', 'saneamento_ra'
     ];
 
@@ -357,7 +359,6 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_esgoto_full: { symbol: 'symbol-esgoto-full',   desc: 'Rede de esgoto da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
         drenagem:         { symbol: 'symbol-drenagem', desc: 'Dispositivos de drenagem mapeados no OpenStreetMap: bueiros e travessias de água sob vias, canais e valas de drenagem, bacias de detenção e de infiltração. Não é o cadastro oficial da NOVACAP (não publicado); a cobertura é parcial. © colaboradores do OpenStreetMap (ODbL).' },
         papa_entulho:     { symbol: 'symbol-papa', desc: 'Os 28 Papa-Entulhos do SLU (entrega voluntária de entulho, volumosos, poda, recicláveis e óleo de cozinha). Fonte: slu.df.gov.br/papa-entulho.' },
-        fossas:           { symbol: 'symbol-fossas', semDownload: true, desc: 'Ilustração por lote (os números reais por setor estão na camada Saneamento por RA, indicadores de fossa e lixo queimado). Estimativa, por lote mapeado, do destino do esgoto (fossa séptica, fossa rudimentar...) e do lixo, a partir da composição de cada setor censitário rural (IBGE, Censo 2022).' },
         pocos:            { symbol: 'symbol-pocos',         desc: 'Poços tubulares e de monitoramento cadastrados no SIAGAS (Serviço Geológico do Brasil), com uso da água, profundidade, níveis e qualidade da água.' },
         saneamento_ra:    { symbol: 'symbol-saneamento',    desc: 'Domicílios sem rede de água, sem rede de esgoto, com esgoto inadequado e sem coleta de lixo, na zona rural e/ou urbana de cada RA, por RA e por setor censitário (IBGE, Censo 2022).' }
     };
@@ -833,89 +834,67 @@ document.addEventListener('DOMContentLoaded', () => {
     function fmtInt(n) { return (n === null || n === undefined) ? 'N/D' : Math.round(n).toLocaleString('pt-BR'); }
     function fmtPct(n) { return (n === null || n === undefined) ? 'N/D' : `${Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`; }
 
+    // Popup do Censo: uma tabela compacta (indicador × setor / zona da RA / outra zona),
+    // com o indicador escolhido no mapa em destaque e as notas recolhidas
+    const POPUP_GRUPOS = [
+        ['Serviços', ['agua', 'esgoto', 'esginad', 'lixo']],
+        ['Soluções individuais', ['fsep', 'frud', 'queim', 'poco']],
+        ['Drenagem (entorno)', ['bueiro', 'pav']],
+        ['Ocupações mapeadas', ['oc_agua', 'oc_esg']],
+        ['Índice e renda', ['ivs', 'renda']]
+    ];
+    const ROTULO_CURTO = {
+        agua: 'Sem rede de água', esgoto: 'Sem rede de esgoto', esginad: 'Esgoto inadequado', lixo: 'Sem coleta de lixo',
+        fsep: 'Fossa séptica', frud: 'Fossa rudimentar', queim: 'Lixo queimado', poco: 'Água de poço',
+        bueiro: 'Rua sem bueiro', pav: 'Rua sem pavimento', oc_agua: 'A +100 m da rede de água', oc_esg: 'A +100 m da rede de esgoto',
+        ivs: 'Índice de vulnerabilidade', renda: 'Renda média do responsável'
+    };
+    const RENDA = { setor: 'renda_med', ra: 'ra_renda', outra: 'u_renda' };
+
     function saneamentoPopup(layer) {
         const p = (layer.feature && layer.feature.properties) || {};
-        const linha = (label, n, pct, destaque) => `
-            <div class="gis-prop-row${destaque ? ' gis-prop-row-hl' : ''}">
-                <span class="gis-prop-label">${label}:</span>
-                <span class="gis-prop-value">${fmtInt(n)} <small>(${fmtPct(pct)})</small></span>
-            </div>`;
         const ativo = saneamentoState.indicador;
         const urbana = p.zona === 'urbana';
-        const zonaNome = urbana ? 'Urbana' : 'Rural', outraNome = urbana ? 'rural' : 'urbana';
-        const linhaPct = (label, pct, destaque) => `
-            <div class="gis-prop-row${destaque ? ' gis-prop-row-hl' : ''}">
-                <span class="gis-prop-label">${label}:</span>
-                <span class="gis-prop-value">${fmtPct(pct)}</span>
-            </div>`;
-        const raBloco = `
-            <div class="gis-popup-section-title">Zona ${zonaNome} da RA • ${fmtInt(p.ra_dom)} domicílios • ${fmtInt(p.ra_morad)} moradores</div>
-            ${linha('Sem rede de água', p.ra_s_agua, p.ra_p_agua, ativo === 'agua')}
-            ${linha('Sem rede de esgoto', p.ra_s_esgr, p.ra_p_esgr, ativo === 'esgoto')}
-            ${linha('Esgoto inadequado', p.ra_esg_ina, p.ra_p_esgin, ativo === 'esginad')}
-            ${linha('Sem coleta de lixo', p.ra_s_lixo, p.ra_p_lixo, ativo === 'lixo')}
-            ${linha('Sem banheiro', p.ra_s_banh, p.ra_p_banh, false)}
-            <div class="gis-prop-row${ativo === 'ivs' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Índice de vulnerabilidade:</span><span class="gis-prop-value">${fmtInd(p.ra_ivs, { indice: true })} <small>/ 100</small></span></div>
-            <div class="gis-prop-row"><span class="gis-prop-label">Renda média do responsável:</span><span class="gis-prop-value">${fmtReais(p.ra_renda)}</span></div>
-            <div class="gis-popup-section-title">Soluções individuais (IBGE)</div>
-            ${linhaPct('Esgoto em fossa séptica', p.ra_p_fsep, ativo === 'fsep')}
-            ${linhaPct('Esgoto em fossa rudimentar', p.ra_p_frud, ativo === 'frud')}
-            ${linhaPct('Lixo queimado na propriedade', p.ra_p_quei, ativo === 'queim')}
-            ${linhaPct('Água de poço (profundo ou raso)', p.ra_p_poco, ativo === 'poco')}
-            <div class="gis-popup-section-title">Drenagem no entorno (IBGE)${p.ra_p_ent ? ` • pesquisa cobre ${fmtPct(p.ra_p_ent)} dos domicílios` : ''}</div>
-            ${p.ra_p_sbue === null || p.ra_p_sbue === undefined ? '<div class="gis-popup-note">O IBGE não pesquisou o entorno nesta área.</div>' : `
-            ${linhaPct('Rua sem bueiro/boca de lobo', p.ra_p_sbue, ativo === 'bueiro')}
-            ${linhaPct('Rua sem pavimentação', p.ra_p_spav, ativo === 'pav')}`}
-            ${urbana ? '' : `<div class="gis-popup-section-title">Ocupações mapeadas na área rural da RA • ${fmtInt(p.ra_n_ocup)}</div>
-            ${linhaPct('A mais de 100 m da rede de água', p.ra_p_olag, ativo === 'oc_agua')}
-            ${linhaPct('A mais de 100 m da rede de esgoto', p.ra_p_oles, ativo === 'oc_esg')}`}
-            <div class="gis-popup-section-title">Comparação: área ${outraNome} da mesma RA${p.u_dom ? ` • ${fmtInt(p.u_dom)} domicílios` : ''}</div>
-            ${p.u_dom ? `
-            ${linhaPct('Sem rede de água', p.u_p_agua, ativo === 'agua')}
-            ${linhaPct('Sem rede de esgoto', p.u_p_esgr, ativo === 'esgoto')}
-            ${linhaPct('Esgoto inadequado', p.u_p_esgin, ativo === 'esginad')}
-            ${linhaPct('Sem coleta de lixo', p.u_p_lixo, ativo === 'lixo')}
-            <div class="gis-prop-row${ativo === 'ivs' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Índice de vulnerabilidade:</span><span class="gis-prop-value">${fmtInd(p.u_ivs, { indice: true })} <small>/ 100</small></span></div>
-            <div class="gis-prop-row"><span class="gis-prop-label">Renda média do responsável:</span><span class="gis-prop-value">${fmtReais(p.u_renda)}</span></div>
-            ${linhaPct('Fossa séptica / rudimentar', null, false).replace('N/D', `${fmtPct(p.u_p_fsep)} / ${fmtPct(p.u_p_frud)}`)}
-            ${p.u_p_sbue !== null && p.u_p_sbue !== undefined ? linhaPct('Rua sem bueiro/boca de lobo', p.u_p_sbue, ativo === 'bueiro') + linhaPct('Rua sem pavimentação', p.u_p_spav, ativo === 'pav') : ''}` : `<div class="gis-popup-note">RA sem área ${outraNome} com dados do Censo.</div>`}`;
-        const setorBloco = p.cd_setor === undefined
-            ? `<div class="gis-popup-note">Área ${zonaNome.toLowerCase()} da RA: ${fmtInt(p.area_ha)} ha${p.ra_setores ? ` • ${p.ra_setores} setores censitários` : ''}. Use "Por setor" para ver o detalhe dentro da RA.</div>`
-            : p.sem_dado === 1
-            ? `<div class="gis-popup-section-title">Setor ${escapeHtml(p.cd_setor)}</div>
-               <div class="gis-popup-note">Setor sem dados detalhados divulgados pelo IBGE (sigilo ou sem domicílios).</div>`
-            : `<div class="gis-popup-section-title">Setor ${escapeHtml(p.cd_setor)} (${escapeHtml(p.situacao)}) • ${fmtInt(p.dom)} domicílios</div>
-               ${linha('Sem rede de água', p.s_ag_rede, p.p_s_agua, ativo === 'agua')}
-               ${linha('Sem rede de esgoto', p.s_esg_rede, p.p_s_esgr, ativo === 'esgoto')}
-               ${linha('Esgoto inadequado', p.esg_inad, p.p_esg_inad, ativo === 'esginad')}
-               ${linha('Sem coleta de lixo', p.s_col_lixo, p.p_s_lixo, ativo === 'lixo')}
-               ${linhaPct('Esgoto em fossa séptica', p.p_fsep, ativo === 'fsep')}
-               ${linhaPct('Esgoto em fossa rudimentar', p.p_frud, ativo === 'frud')}
-               ${linhaPct('Lixo queimado na propriedade', p.p_queim, ativo === 'queim')}
-               ${linhaPct('Água de poço (profundo ou raso)', p.p_poco, ativo === 'poco')}
-               <div class="gis-prop-row${ativo === 'ivs' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Índice de vulnerabilidade:</span><span class="gis-prop-value">${fmtInd(p.ivs, { indice: true })} <small>/ 100</small></span></div>
-               <div class="gis-prop-row"><span class="gis-prop-label">Renda do responsável (média / mediana):</span><span class="gis-prop-value">${fmtReais(p.renda_med)} / ${fmtReais(p.renda_mdn)}</span></div>
-               ${p.p_pav !== null && p.p_pav !== undefined ? `
-               <div class="gis-prop-row"><span class="gis-prop-label">Entorno: via pavimentada / bueiro:</span><span class="gis-prop-value">${fmtPct(p.p_pav)} / ${fmtPct(p.p_bueiro)}</span></div>
-               ${linhaPct('Rua sem bueiro/boca de lobo', p.p_s_bue, ativo === 'bueiro')}
-               ${linhaPct('Rua sem pavimentação', p.p_s_pav, ativo === 'pav')}
-               <div class="gis-prop-row"><span class="gis-prop-label">Entorno: iluminação / calçada:</span><span class="gis-prop-value">${fmtPct(p.p_ilum)} / ${fmtPct(p.p_calcada)}</span></div>` : ''}
-               ${p.n_ocup && !urbana ? `${linhaPct(`Ocupações (${fmtInt(p.n_ocup)}) a +100 m da água`, p.p_oc_lag, ativo === 'oc_agua')}
-               ${linhaPct('Ocupações a +100 m do esgoto', p.p_oc_les, ativo === 'oc_esg')}` : ''}
-               ${p.estimado === 1 ? '<div class="gis-popup-note">Parte dos valores deste setor é estimada (células sigilosas do IBGE).</div>' : ''}`;
+        const zonaNome = urbana ? 'urbana' : 'rural', outraNome = urbana ? 'rural' : 'urbana';
+        const temSetor = p.cd_setor !== undefined && p.sem_dado !== 1;
+        const temOutra = !!p.u_dom;
+        const fmt = (k, v) => k === 'renda' ? fmtReais(v) : k === 'ivs' ? fmtInd(v, { indice: true }) : fmtPct(v);
+        const campos = k => k === 'renda' ? RENDA : { setor: SANEAMENTO_INDICADORES[k].setor, ra: SANEAMENTO_INDICADORES[k].ra, outra: SANEAMENTO_URBANO[k] };
+        const cols = [temSetor && ['setor', 'Setor'], ['ra', `RA ${zonaNome}`], temOutra && ['outra', `RA ${outraNome}`]].filter(Boolean);
+        const linhas = POPUP_GRUPOS.map(([grupo, keys]) => {
+            if (urbana && grupo === 'Ocupações mapeadas') return '';
+            const rows = keys.map(k => {
+                const c = campos(k);
+                const vals = cols.map(([col]) => p[c[col]]);
+                if (vals.every(v => v === null || v === undefined)) return '';
+                return `<tr class="${k === ativo ? 'pt-ativo' : ''}"><th>${ROTULO_CURTO[k]}</th>${vals.map(v => `<td>${fmt(k, v)}</td>`).join('')}</tr>`;
+            }).join('');
+            return rows ? `<tr class="pt-grupo"><th colspan="${cols.length + 1}">${grupo}</th></tr>${rows}` : '';
+        }).join('');
+        const contexto = [
+            `Zona ${zonaNome} da RA: <b>${fmtInt(p.ra_dom)}</b> domicílios`,
+            temOutra ? `zona ${outraNome}: ${fmtInt(p.u_dom)}` : '',
+            p.cd_setor !== undefined ? `setor ${escapeHtml(p.cd_setor)}: <b>${p.sem_dado === 1 ? 'sem dados (sigilo IBGE)' : fmtInt(p.dom) + ' domicílios'}</b>` : ''
+        ].filter(Boolean).join(' • ');
         return `
-            <div class="gis-popup gis-popup-wide">
+            <div class="gis-popup gis-popup-wide gis-popup-censo">
                 <div class="gis-popup-header" style="background: ${urbana ? '#1e3a8a' : '#de4f0f'};">
                     <i class="fa-solid ${urbana ? 'fa-city' : 'fa-house-flood-water'}"></i>
                     <div>
                         <h3>${escapeHtml(p.ra_nome || 'RA')}</h3>
-                        <span class="gis-popup-header-sub">Saneamento na Zona ${zonaNome} • IBGE, Censo 2022</span>
+                        <span class="gis-popup-header-sub">Saneamento na zona ${zonaNome} • IBGE, Censo 2022</span>
                     </div>
                 </div>
                 <div class="gis-popup-body">
-                    ${raBloco}
-                    ${setorBloco}
-                    <div class="gis-popup-note">Esgoto inadequado: fossa rudimentar, vala, rio/lago, outra forma ou sem banheiro (PLANSAB). Distância das ocupações medida até a rede CAESB mais próxima (centro do lote). Índice de vulnerabilidade = média de % sem rede de água, % esgoto inadequado, % sem coleta de lixo e renda (invertida). Entorno e drenagem: só setores em que o IBGE pesquisou as características do entorno (bueiro/boca de lobo, pavimentação) — na zona rural, cerca de 1/3 dos domicílios.</div>
+                    <div class="pt-contexto">${contexto}</div>
+                    <table class="popup-tabela">
+                        <thead><tr><th></th>${cols.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead>
+                        <tbody>${linhas}</tbody>
+                    </table>
+                    ${p.estimado === 1 ? '<div class="gis-popup-note">Parte dos valores deste setor é estimada (células sigilosas do IBGE).</div>' : ''}
+                    <details class="pt-notas"><summary>Como ler estes números</summary>
+                        <p>% dos domicílios ocupados (Censo 2022). Esgoto inadequado: fossa rudimentar, vala, rio/lago, outra forma ou sem banheiro (PLANSAB). Drenagem: só onde o IBGE pesquisou o entorno${p.ra_p_ent ? ` (${fmtPct(p.ra_p_ent)} dos domicílios desta zona)` : ''}. Ocupações: % dos lotes mapeados a mais de 100 m da rede CAESB. Índice de vulnerabilidade (0–100): média de % sem água, % esgoto inadequado, % sem coleta e renda invertida.</p>
+                    </details>
                 </div>
             </div>`;
     }
@@ -924,7 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let saneamentoUrbanoPromise = null;
     function loadSaneamentoUrbano() {
         if (!saneamentoUrbanoPromise) {
-            const popupOpts = { maxWidth: 360, minWidth: 300 };
+            const popupOpts = { maxWidth: 440, minWidth: 340 };
             saneamentoUrbanoPromise = Promise.all([
                 fetch(`dados/web/saneamento_urbano.json?v=${DATA_VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
                 fetch(`dados/ZONA_URBANA_POR_RA.geojson?v=${DATA_VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -945,7 +924,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetch(`dados/ZONA_RURAL_POR_RA.geojson?v=${DATA_VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
             ]);
             rawLayerData.saneamento_ra = setoresData;
-            const popupOpts = { maxWidth: 360, minWidth: 300 };
+            const popupOpts = { maxWidth: 440, minWidth: 340 };
             saneamentoParts.setores = L.geoJSON(setoresData, { pane: 'paneSaneamento', renderer: canvasSaneamento, style: saneamentoStyle })
                 .bindPopup(saneamentoPopup, popupOpts);
             saneamentoParts.areasRA = L.geoJSON(areasData, { pane: 'paneSaneamento', renderer: canvasSaneamento, style: zonaRuralRAStyle })
@@ -1040,24 +1019,10 @@ document.addEventListener('DOMContentLoaded', () => {
         { max: 1000,     color: '#e879f9', label: '500 m – 1 km' },
         { max: Infinity, color: '#7f1d1d', label: 'Mais de 1 km' }
     ];
-    const SOLUCOES = {
-        esgoto: { titulo: 'Destino do esgoto (estimativa)', classes: [
-            { cod: 2, color: '#2563eb', label: 'Fossa séptica' },
-            { cod: 3, color: '#dc2626', label: 'Fossa rudimentar' },
-            { cod: 4, color: '#7c3aed', label: 'Vala, rio, outra forma ou sem banheiro' },
-            { cod: 1, color: '#16a34a', label: 'Rede geral' }] },
-        lixo: { titulo: 'Destino do lixo (estimativa)', classes: [
-            { cod: 2, color: '#ea580c', label: 'Queimado na propriedade' },
-            { cod: 3, color: '#7c2d12', label: 'Enterrado, jogado em terreno ou outro' },
-            { cod: 1, color: '#16a34a', label: 'Coletado' }] }
-    };
     let ocupPts = null;        // { n, mx, my (Web Mercator 0..1), lon, lat, bounds }
     let ocupDist = null;
     let ocupDistPromise = null;
-    let ocupSol = null;
-    let ocupSolPromise = null;
     let ocupCorModo = 'padrao';
-    let fossasModo = 'esgoto';
     const ocupTiles = new Map(); // chave -> array de feições | Promise
 
     function mercX(lon) { return (lon + 180) / 360; }
@@ -1090,14 +1055,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }).catch(() => null);
         }
         return ocupDistPromise;
-    }
-
-    function loadOcupSolucoes() {
-        if (!ocupSolPromise) {
-            ocupSolPromise = Promise.all([loadOcupPontos(), fetch(`dados/web/ocup_solucoes.json?v=${DATA_VERSION}`).then(r => r.ok ? r.json() : null)])
-                .then(([pts, d]) => { if (d && d.n === pts.n) ocupSol = d; return ocupSol; }).catch(() => null);
-        }
-        return ocupSolPromise;
     }
 
     function tileKey(lon, lat) {
@@ -1339,64 +1296,6 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>`;
     }
 
-    // ---- Fossas e destino do lixo (estimativa por setor censitário) ----
-    async function loadFossasLayer() {
-        await loadOcupSolucoes();
-        if (!ocupSol) { console.error('dados/web/ocup_solucoes.json não encontrado'); return null; }
-        const layer = new PontosCanvas({
-            pane: 'paneFossas',
-            draw(ctx, size, map) {
-                const cfg = SOLUCOES[fossasModo];
-                const cores = {}; cfg.classes.forEach(c => { cores[c.cod] = c.color; });
-                const arr = ocupSol[fossasModo];
-                // No modo esgoto, a rede geral fica de fora para destacar as fossas
-                drawPontos(ctx, size, map, i => (fossasModo === 'esgoto' && arr[i] === 1) ? null : cores[arr[i]], raioPorZoom(map.getZoom()));
-            }
-        });
-        layer.hitTest = function (e) {
-            const i = pontoMaisProximo(this._map, e.containerPoint, 6);
-            if (i < 0) return false;
-            const codEsg = ocupSol.esgoto[i], codLixo = ocupSol.lixo[i];
-            if (!codEsg && !codLixo) return false;
-            const nome = (cfg, cod) => (cfg.classes.find(c => c.cod === cod) || { label: 'Sem estimativa' }).label;
-            L.popup({ maxWidth: 320 }).setLatLng([ocupPts.lat[i], ocupPts.lon[i]]).setContent(`
-                <div class="gis-popup">
-                    <div class="gis-popup-header" style="background:#2563eb;">
-                        <i class="fa-solid fa-toilet"></i>
-                        <div><h3>Lote mapeado</h3><span class="gis-popup-header-sub">Estimativa • IBGE, Censo 2022</span></div>
-                    </div>
-                    <div class="gis-popup-body">
-                        <div class="gis-prop-row${fossasModo === 'esgoto' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Esgoto:</span><span class="gis-prop-value">${nome(SOLUCOES.esgoto, codEsg)}</span></div>
-                        <div class="gis-prop-row${fossasModo === 'lixo' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Lixo:</span><span class="gis-prop-value">${nome(SOLUCOES.lixo, codLixo)}</span></div>
-                        <div class="gis-popup-note">Estimativa ilustrativa: a proporção de cada tipo no setor censitário (Censo 2022) foi distribuída por sorteio entre os lotes mapeados do setor. Não indica a situação real deste lote.</div>
-                    </div>
-                </div>`).openOn(this._map);
-            return true;
-        };
-        layers.fossas = layer;
-        return layer;
-    }
-
-    const selFossas = document.getElementById('sel-fossas-modo');
-    if (selFossas) selFossas.addEventListener('change', (e) => {
-        fossasModo = e.target.value;
-        if (layers.fossas) layers.fossas.redraw();
-        updateLegend();
-    });
-
-    function fossasLegendHtml() {
-        const cfg = SOLUCOES[fossasModo];
-        const classes = fossasModo === 'esgoto' ? cfg.classes.filter(c => c.cod !== 1) : cfg.classes;
-        return `
-            <div class="legend-clean-item legend-block">
-                <span class="layer-symbol symbol-fossas"></span>
-                <span>${getLayerTitle('fossas')}</span>
-            </div>
-            <div class="legend-ramp">
-                <div class="legend-ramp-title">${cfg.titulo} — 1 ponto = 1 lote mapeado</div>
-                ${classes.map(c => `<div class="legend-ramp-row"><span class="legend-swatch legend-swatch-round" style="background:${c.color}"></span>${c.label}</div>`).join('')}
-            </div>`;
-    }
 
     // -------------------------------------------------------------------------
     // 6d. RANKING DAS RAs (área rural x área urbana)
@@ -1770,7 +1669,6 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_esgoto_full: 'chk-rede-esgoto-full',
         saneamento_ra: 'chk-saneamento-ra',
         pocos: 'chk-pocos',
-        fossas: 'chk-fossas',
         papa_entulho: 'chk-papa-entulho',
         drenagem: 'chk-drenagem'
     };
@@ -1791,7 +1689,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }),
         saneamento_ra: () => loadSaneamentoLayer(),
         pocos: () => loadPocosLayer(),
-        fossas: () => loadFossasLayer(),
         drenagem: () => loadDrenagemLayer(),
         papa_entulho: () => loadLayer('papa_entulho', 'dados/PAPA_ENTULHOS_SLU.geojson', {
             pane: 'panePapaEntulho',
@@ -1915,7 +1812,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const avisoZona = filtroZona === 'todas' ? '' : `<div class="legend-filtro legend-ramp-title"><i class="fa-solid fa-filter"></i> Mostrando só a zona ${filtroZona} (Zona Rural do PDOT)</div>`;
         const html = avisoZona + getPanelOrder()
             .filter(key => layers[key] && map.hasLayer(layers[key]))
-            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'drenagem' ? drenagemLegendHtml() : key === 'fossas' ? fossasLegendHtml() : `
+            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'drenagem' ? drenagemLegendHtml() : `
                 <div class="legend-clean-item">
                     <span class="layer-symbol ${LAYER_INFO[key].symbol}"></span>
                     <span>${getLayerTitle(key)}</span>
@@ -2381,7 +2278,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 15. IDENTIFICAÇÃO POR CLIQUE (respeita a ordem do painel)
     // -------------------------------------------------------------------------
     const CLICKABLE_LAYERS = new Set(['rede_agua_clip', 'rede_esgoto_clip', 'assentamentos', 'ocupacoes',
-                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'fossas', 'drenagem']);
+                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'drenagem']);
 
     function findFeatureLayerAt(group, layerPoint) {
         const subs = group._layers;
@@ -2863,7 +2760,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Pontos e polígonos
         FILTRAVEIS.forEach(filtrarCamadaPorZona);
         if (layers.ocupacoes && layers.ocupacoes.redraw) layers.ocupacoes.redraw();
-        if (layers.fossas && layers.fossas.redraw) layers.fossas.redraw();
         // Saneamento (Censo 2022): mesma escolha de zona
         const cRur = document.getElementById('chk-san-rural'), cUrb = document.getElementById('chk-san-urbana');
         saneamentoState.rural = zona !== 'urbana';

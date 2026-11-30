@@ -1807,3 +1807,21 @@ body[data-zona="urbana"] .zona-filtro button.ativo { background: #38bdf8; color:
     .zona-filtro { top: 10px; bottom: auto; left: 10px; transform: none; right: auto; }
     .zona-filtro button { padding: 0.5rem 0.6rem; font-size: 0.78rem; }
 }
+
+/* Popup do Censo: tabela compacta */
+.gis-popup-censo .gis-popup-body { max-height: min(58vh, 460px); overflow-y: auto; padding-top: 0.5rem; }
+.pt-contexto { font-size: 0.74rem; color: #475569; margin-bottom: 0.45rem; line-height: 1.4; }
+.popup-tabela { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.popup-tabela thead th { position: sticky; top: -0.5rem; background: #f1f5f9; color: #334155; font-weight: 700; font-size: 0.72rem; text-align: right; padding: 0.35rem 0.4rem; }
+.popup-tabela thead th:first-child { text-align: left; }
+.popup-tabela tbody th { text-align: left; font-weight: 500; color: #334155; padding: 0.28rem 0.4rem; }
+.popup-tabela td { text-align: right; padding: 0.28rem 0.4rem; font-variant-numeric: tabular-nums; color: #0f172a; white-space: nowrap; }
+.popup-tabela tbody tr:not(.pt-grupo) { border-bottom: 1px solid #eef2f7; }
+.popup-tabela .pt-grupo th { padding-top: 0.55rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #de4f0f; font-weight: 700; border-bottom: 1px solid #e2e8f0; }
+.popup-tabela tr.pt-ativo { background: #fff7ed; }
+.popup-tabela tr.pt-ativo th, .popup-tabela tr.pt-ativo td { font-weight: 700; color: #9a3412; }
+.pt-notas { margin-top: 0.5rem; font-size: 0.72rem; color: #64748b; }
+.pt-notas summary { cursor: pointer; font-weight: 600; }
+.pt-notas p { margin: 0.35rem 0 0; line-height: 1.45; }
+/* Demais popups no computador: altura limitada com rolagem interna */
+@media (min-width: 641px) { .gis-popup-body { max-height: min(60vh, 480px); overflow-y: auto; } }
