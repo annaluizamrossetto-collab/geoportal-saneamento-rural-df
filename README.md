@@ -42,7 +42,8 @@ O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda
 ## Funcionalidades
 
 1. **Mapas de fundo:** Satélite (Esri World Imagery, padrão) e OpenStreetMap.
-2. **Painel de camadas:** ligar/desligar, zoom na camada e download. O botão *Desligar todas* apaga o mapa de uma vez; clicando de novo (*Religar*) voltam as que estavam ligadas.
+2. **Filtro de zona (Todo o DF / Zona rural / Zona urbana):** botões no topo do mapa que valem para todas as camadas: pontos e polígonos são filtrados pela Zona Rural do PDOT (máscara de ~25 m), as redes rural/urbana trocam sozinhas e a camada do Censo acompanha a escolha.
+3. **Painel de camadas:** ligar/desligar, zoom na camada e download. O botão *Desligar todas* apaga o mapa de uma vez; clicando de novo (*Religar*) voltam as que estavam ligadas.
 3. **Ordem das camadas:** arraste a camada pela alça (⋮⋮). A camada do topo da lista fica por cima no mapa. A ordem fica salva no navegador; o botão *Ordem original* desfaz.
 4. **Legenda dinâmica:** mostra só as camadas visíveis, na mesma ordem do painel.
 5. **Consulta:** popups com atributos ao clicar; nome da RA ao passar o cursor e na barra inferior (com coordenadas e zoom).

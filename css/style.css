@@ -1781,3 +1781,29 @@ body {
 @media (min-width: 641px) {
     .floating-panel { max-height: calc(100vh - var(--navbar-height) - var(--footer-height) - 36px); }
 }
+
+/* Filtro global de zona */
+.zona-filtro {
+    position: absolute; top: 20px; right: 205px; z-index: 1000;
+    display: flex; align-items: center; gap: 2px; padding: 4px;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(12px);
+    border: 1px solid var(--border-glass); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.zona-filtro-rotulo { color: #cbd5e1; font-size: 0.75rem; font-weight: 600; padding: 0 6px 0 4px; white-space: nowrap; }
+.zona-filtro button {
+    background: transparent; color: #e2e8f0; border: 0; border-radius: 7px; padding: 0.45rem 0.7rem;
+    font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.zona-filtro button:hover { background: rgba(255, 255, 255, 0.1); }
+.zona-filtro button.ativo { background: #10b981; color: #052e1c; }
+body[data-zona="rural"] .zona-filtro button.ativo { background: #f59e0b; color: #3b1d00; }
+body[data-zona="urbana"] .zona-filtro button.ativo { background: #38bdf8; color: #082f49; }
+.layer-control-row.fora-da-zona { opacity: 0.45; }
+.layer-control-row.fora-da-zona .layer-title::after { content: ' · fora da zona escolhida'; font-weight: 400; font-size: 0.72rem; color: #94a3b8; }
+.legend-filtro { background: rgba(245, 158, 11, 0.15); border-radius: 6px; padding: 0.35rem 0.5rem; margin-bottom: 0.4rem; color: #fde68a !important; font-style: normal !important; }
+@media (max-width: 1100px) { .zona-filtro-rotulo { display: none; } }
+@media (max-width: 900px) { .zona-filtro { right: auto; left: 50%; transform: translateX(-50%); top: auto; bottom: 34px; } }
+@media (max-width: 640px) {
+    .zona-filtro { top: 10px; bottom: auto; left: 10px; transform: none; right: auto; }
+    .zona-filtro button { padding: 0.5rem 0.6rem; font-size: 0.78rem; }
+}

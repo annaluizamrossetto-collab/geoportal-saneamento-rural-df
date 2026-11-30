@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_27">
+    <link rel="stylesheet" href="css/style.css?v=20261130_30">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -423,6 +423,14 @@
             </button>
 
             <!-- Floating Basemap Selector Widget & Zoom Controls (Top Right) -->
+            <!-- Filtro global de zona: vale para todas as camadas -->
+            <div class="zona-filtro" id="zona-filtro" role="group" aria-label="Mostrar zona">
+                <span class="zona-filtro-rotulo"><i class="fa-solid fa-filter"></i> Mostrar:</span>
+                <button class="ativo" data-zona="todas" title="Todas as camadas no DF inteiro">Todo o DF</button>
+                <button data-zona="rural" title="Só o que está na Zona Rural do PDOT">Zona rural</button>
+                <button data-zona="urbana" title="Só o que está fora da Zona Rural">Zona urbana</button>
+            </div>
+
             <div class="floating-controls-top-right">
                 <div class="basemap-control-wrapper">
                     <button class="map-ctrl-btn" id="btn-basemap-toggle" title="Escolher Mapa de Fundo">
@@ -721,6 +729,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_27"></script>
+    <script src="js/app.js?v=20261130_30"></script>
 </body>
 </html>

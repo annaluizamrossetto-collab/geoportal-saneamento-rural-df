@@ -22,6 +22,15 @@ document.addEventListener('DOMContentLoaded', () => {
         zoomSnap: window.matchMedia('(max-width: 640px)').matches ? 0.25 : 1
     });
 
+    // Filtro global de zona (ver seção 6l)
+    let filtroZona = 'todas';
+    const SO_RURAL = ['rede_agua_clip', 'rede_esgoto_clip', 'zona_rural'];
+    const SO_URBANA = ['rede_agua_full', 'rede_esgoto_full'];
+    const PARES_REDE = [['rede_agua_clip', 'rede_agua_full'], ['rede_esgoto_clip', 'rede_esgoto_full']];
+    const FILTRAVEIS = ['papa_entulho', 'pocos', 'drenagem', 'assentamentos'];
+    const MASK = { lon0: -48.32, lat0: -16.07, lon1: -47.28, lat1: -15.48, w: 4200, h: 2600, dados: null };
+    let ocupZona = null;
+
     // Controles de Zoom personalizados no canto superior direito (embaixo do seletor de mapas de fundo)
     const btnZoomIn = document.getElementById('btn-zoom-in');
     const btnZoomOut = document.getElementById('btn-zoom-out');
@@ -320,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130i';
+    const DATA_VERSION = '20261130j';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -527,6 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const layer = L.geoJSON(data, geojsonOptions);
             layers[key] = layer;
+            if (typeof filtrarCamadaPorZona === 'function') filtrarCamadaPorZona(key);
 
             if (options.defaultOn !== false) {
                 layer.addTo(map);
@@ -922,6 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
             saneamentoParts.areasRA = L.geoJSON(areasData, { pane: 'paneSaneamento', renderer: canvasSaneamento, style: zonaRuralRAStyle })
                 .bindPopup(saneamentoPopup, popupOpts);
             layers.saneamento_ra = L.featureGroup();
+            if (saneamentoState.urbana) await loadSaneamentoUrbano();
             applySaneamentoMode();
             return layers.saneamento_ra;
         } catch (err) {
@@ -1143,6 +1154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 0; i < n; i++) {
             const x = mx[i] * scale - ox, y = my[i] * scale - oy;
             if (!(x > -4 && y > -4 && x < size.x + 4 && y < size.y + 4)) continue;
+            if (!zonaOkPt(i)) continue;
             const cor = colorOf(i);
             if (!cor) continue;
             let arr = porCor.get(cor);
@@ -1178,6 +1190,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!t) { pendentes.push(loadTile(key)); return; }
             if (t instanceof Promise) { pendentes.push(t); return; }
             t.forEach(f => {
+                if (!zonaOkPt(f[0])) return;
                 const cor = ocupColor(f[0], ocupCorModo);
                 ctx.beginPath();
                 f[4].forEach(poly => poly.forEach(ring => {
@@ -1198,6 +1211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { scale, ox, oy } = viewTransform(map);
         let best = -1, bd = maxPx * maxPx;
         for (let i = 0; i < ocupPts.n; i++) {
+            if (!zonaOkPt(i)) continue;
             const dx = ocupPts.mx[i] * scale - ox - containerPoint.x, dy = ocupPts.my[i] * scale - oy - containerPoint.y;
             const d2 = dx * dx + dy * dy;
             if (d2 < bd) { bd = d2; best = i; }
@@ -1248,7 +1262,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (map.getZoom() >= OCUP_DETAIL_ZOOM) {
             const t = ocupTiles.get(tileKey(e.latlng.lng, e.latlng.lat));
             if (Array.isArray(t)) {
-                const f = t.find(ft => ft[4].some(poly => pipRing(e.latlng.lng, e.latlng.lat, poly[0])));
+                const f = t.find(ft => zonaOkPt(ft[0]) && ft[4].some(poly => pipRing(e.latlng.lng, e.latlng.lat, poly[0])));
                 if (f) i = f[0];
             }
         }
@@ -1810,7 +1824,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (layers[key]) {
-                    if (e.target.checked) {
+                    if (e.target.checked && camadaPermitida(key)) {
                         layers[key].addTo(map);
                     } else {
                         map.removeLayer(layers[key]);
@@ -1879,7 +1893,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const legendContainer = document.getElementById('legend-dynamic-content');
         if (!legendContainer) return;
 
-        const html = getPanelOrder()
+        const avisoZona = filtroZona === 'todas' ? '' : `<div class="legend-filtro legend-ramp-title"><i class="fa-solid fa-filter"></i> Mostrando só a zona ${filtroZona} (Zona Rural do PDOT)</div>`;
+        const html = avisoZona + getPanelOrder()
             .filter(key => layers[key] && map.hasLayer(layers[key]))
             .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'drenagem' ? drenagemLegendHtml() : key === 'fossas' ? fossasLegendHtml() : `
                 <div class="legend-clean-item">
@@ -2725,5 +2740,127 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${DRENAGEM_TIPOS.map(c => `<div class="legend-ramp-row"><span class="legend-swatch legend-swatch-round" style="background:${c.color}"></span>${c.label}</div>`).join('')}
             </div>`;
     }
+
+
+
+    // -------------------------------------------------------------------------
+    // 6l. FILTRO GLOBAL DE ZONA (Todo o DF / Zona rural / Zona urbana)
+    //     Zona rural = Macrozona Rural do PDOT. Pontos e polígonos são testados numa
+    //     máscara da Zona Rural (grade de ~25 m); redes e áreas já separadas por zona
+    //     são ligadas ou escondidas inteiras.
+    // -------------------------------------------------------------------------
+
+    function camadaPermitida(key) {
+        if (filtroZona === 'rural') return !SO_URBANA.includes(key);
+        if (filtroZona === 'urbana') return !SO_RURAL.includes(key);
+        return true;
+    }
+
+    function mascaraRural() {
+        if (MASK.dados) return MASK.dados;
+        const fc = rawLayerData.zona_rural;
+        if (!fc) return null;
+        const cv = document.createElement('canvas'); cv.width = MASK.w; cv.height = MASK.h;
+        const ctx = cv.getContext('2d');
+        const px = (lon, lat) => [(lon - MASK.lon0) / (MASK.lon1 - MASK.lon0) * MASK.w, (MASK.lat1 - lat) / (MASK.lat1 - MASK.lat0) * MASK.h];
+        ctx.fillStyle = '#000';
+        (fc.features || []).forEach(f => {
+            const g = f.geometry; if (!g) return;
+            (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(poly => {
+                ctx.beginPath();
+                poly.forEach(ring => ring.forEach((c, k) => { const [x, y] = px(c[0], c[1]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }));
+                ctx.fill('evenodd');
+            });
+        });
+        const img = ctx.getImageData(0, 0, MASK.w, MASK.h).data;
+        const a = new Uint8Array(MASK.w * MASK.h);
+        for (let i = 0; i < a.length; i++) a[i] = img[4 * i + 3] > 127 ? 1 : 0;
+        MASK.dados = a;
+        return a;
+    }
+    function ehRural(lon, lat) {
+        const m = mascaraRural(); if (!m) return true;
+        const x = Math.floor((lon - MASK.lon0) / (MASK.lon1 - MASK.lon0) * MASK.w);
+        const y = Math.floor((MASK.lat1 - lat) / (MASK.lat1 - MASK.lat0) * MASK.h);
+        if (x < 0 || y < 0 || x >= MASK.w || y >= MASK.h) return false;
+        return m[y * MASK.w + x] === 1;
+    }
+    function zonaCombina(rural) { return filtroZona === 'todas' || (filtroZona === 'rural') === rural; }
+
+    // Zona de cada lote mapeado (calculada uma vez, quando o filtro é usado)
+    function zonaOkPt(i) {
+        if (filtroZona === 'todas') return true;
+        if (!ocupZona) {
+            if (!ocupPts || !mascaraRural()) return true;
+            ocupZona = new Uint8Array(ocupPts.n);
+            for (let k = 0; k < ocupPts.n; k++) ocupZona[k] = isNaN(ocupPts.lon[k]) ? 0 : (ehRural(ocupPts.lon[k], ocupPts.lat[k]) ? 1 : 2);
+        }
+        return ocupZona[i] === (filtroZona === 'rural' ? 1 : 2);
+    }
+
+    function filtrarCamadaPorZona(key) {
+        const layer = layers[key];
+        if (!FILTRAVEIS.includes(key) || !layer || !layer.getLayers) return;
+        if (!layer._todas) {
+            layer._todas = layer.getLayers();
+            if (filtroZona === 'todas') return;   // nada a esconder
+        }
+        if (filtroZona !== 'todas' && !mascaraRural()) return;
+        layer.clearLayers();
+        layer._todas.forEach(l => {
+            if (l._rural === undefined) {
+                const p = l.feature && l.feature.properties;
+                if (p && p.zona) l._rural = p.zona === 'Rural';
+                else {
+                    try {
+                        const c = l.getLatLng ? l.getLatLng() : l.getBounds().getCenter();
+                        l._rural = ehRural(c.lng, c.lat);
+                    } catch (e) { l._rural = null; }   // feição sem geometria
+                }
+            }
+            if (l._rural === null || zonaCombina(l._rural)) layer.addLayer(l);
+        });
+    }
+
+    async function aplicarFiltroZona(zona) {
+        const anterior = filtroZona;
+        filtroZona = zona;
+        document.querySelectorAll('#zona-filtro button').forEach(b => b.classList.toggle('ativo', b.dataset.zona === zona));
+        document.body.dataset.zona = zona;
+        // Redes: ao trocar de zona, liga a versão da outra zona se a rede estava ligada
+        for (const [rur, urb] of PARES_REDE) {
+            const cr = document.getElementById(layerCheckboxes[rur]), cu = document.getElementById(layerCheckboxes[urb]);
+            if (zona === 'urbana' && cr && cr.checked && cu && !cu.checked) { cu.checked = true; cu.dispatchEvent(new Event('change')); }
+            if (zona === 'rural' && cu && cu.checked && cr && !cr.checked) { cr.checked = true; cr.dispatchEvent(new Event('change')); }
+        }
+        // Camadas inteiras de uma só zona
+        [...SO_RURAL, ...SO_URBANA].forEach(key => {
+            const chk = document.getElementById(layerCheckboxes[key]);
+            const row = document.querySelector(`.layer-control-row[data-layer="${key}"]`);
+            if (row) row.classList.toggle('fora-da-zona', !camadaPermitida(key));
+            if (!layers[key] || !chk || !chk.checked) return;
+            if (camadaPermitida(key)) layers[key].addTo(map); else map.removeLayer(layers[key]);
+        });
+        // Pontos e polígonos
+        FILTRAVEIS.forEach(filtrarCamadaPorZona);
+        if (layers.ocupacoes && layers.ocupacoes.redraw) layers.ocupacoes.redraw();
+        if (layers.fossas && layers.fossas.redraw) layers.fossas.redraw();
+        // Saneamento (Censo 2022): mesma escolha de zona
+        const cRur = document.getElementById('chk-san-rural'), cUrb = document.getElementById('chk-san-urbana');
+        saneamentoState.rural = zona !== 'urbana';
+        saneamentoState.urbana = zona !== 'rural';
+        if (cRur) cRur.checked = saneamentoState.rural;
+        if (cUrb) cUrb.checked = saneamentoState.urbana;
+        if (saneamentoState.urbana && layers.saneamento_ra && !saneamentoParts.setoresU) await loadSaneamentoUrbano();
+        refreshSaneamento();
+        map.closePopup();
+        updateLegend();
+    }
+
+    window.geoportalDebug = { ehRural, mascaraRural, zonaOkPt, aplicarFiltroZona };
+    document.querySelectorAll('#zona-filtro button').forEach(b => {
+        L.DomEvent.disableClickPropagation(b);
+        b.addEventListener('click', () => aplicarFiltroZona(b.dataset.zona));
+    });
 
 });
