@@ -1635,21 +1635,6 @@ body {
     .nav-btn.nav-btn-destaque span { display: none; }
 }
 
-/* Celular */
-@media (max-width: 640px) {
-    .floating-panel {
-        left: 8px;
-        right: 8px;
-        top: 8px;
-        width: auto;
-        max-height: calc(100vh - 160px);
-    }
-    .brand-title { display: none; }
-    .modal-content.modal-lg { width: 96vw; }
-    .prio-card { grid-template-columns: 28px 1fr 56px; gap: 0.5rem; }
-    .prio-grid { grid-template-columns: 90px 1fr 42px; }
-    .rank-row { grid-template-columns: 130px 1fr; }
-}
 
 /* Opções extras de cada camada só aparecem com a camada ligada */
 .layer-control-row.has-sub:not(.ativa) .layer-sub {
@@ -1693,3 +1678,96 @@ body {
 .layer-sub-zonas { margin-bottom: 4px; }
 .layer-sub-label { font-size: 11px; font-weight: 600; opacity: .85; margin-right: 2px; }
 .legend-line-dotted { width: 16px; height: 0; flex-shrink: 0; border-top: 2px dotted #60a5fa; }
+
+/* ==========================================================
+   EXPORTAR MAPA e METODOLOGIA
+   ========================================================== */
+.export-body { display: flex; flex-direction: column; gap: 0.6rem; }
+.export-label { font-size: 0.8rem; font-weight: 600; color: #334155; }
+.export-input { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 0.9rem; }
+.export-opcoes { display: flex; gap: 1.2rem; font-size: 0.85rem; }
+.export-check { font-size: 0.85rem; }
+.export-btn { background: #003366; color: #fff; border: 0; border-radius: 8px; padding: 0.7rem; font: inherit; font-weight: 600; cursor: pointer; }
+.export-btn:disabled { opacity: 0.6; cursor: wait; }
+.export-msg { font-size: 0.8rem; color: #475569; min-height: 1em; margin: 0; }
+.metodo-body { font-size: 0.86rem; line-height: 1.55; color: #1e293b; overflow-y: auto; }
+.metodo-body h3 { font-size: 0.95rem; color: #003366; margin: 1rem 0 0.35rem; }
+.metodo-body ul { padding-left: 1.2rem; margin: 0.3rem 0; }
+.metodo-body li { margin-bottom: 0.3rem; }
+.metodo-citar { background: #f1f5f9; border-left: 3px solid #003366; padding: 0.6rem 0.8rem; font-size: 0.8rem; word-break: break-word; }
+.about-metodo-btn { margin-top: 0.6rem; width: 100%; background: rgba(255,255,255,0.1); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 0.5rem; font: inherit; font-size: 0.78rem; cursor: pointer; }
+.about-metodo-btn:hover { background: rgba(255,255,255,0.18); }
+
+/* ==========================================================
+   CELULAR (até 640 px)
+   ========================================================== */
+@media (max-width: 640px) {
+    :root { --navbar-height: 52px; }
+    html, body { height: 100%; overflow: hidden; }
+    .app-body { height: calc(100dvh - var(--navbar-height)); }
+
+    /* Barra superior: logo pequeno e botões só com ícone, rolando na horizontal se precisar */
+    .navbar { padding: 0 0.5rem; gap: 0.4rem; }
+    .nav-logo { height: 34px; }
+    .brand-title, .brand-badge { display: none; }
+    .nav-actions { gap: 0.25rem; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .nav-actions::-webkit-scrollbar { display: none; }
+    .nav-btn { padding: 0.45rem 0.55rem; min-width: 36px; min-height: 36px; justify-content: center; flex-shrink: 0; }
+    .nav-btn span, .nav-btn.nav-btn-destaque span { display: none; }
+    #btn-fullscreen, #btn-open-table { display: none; }
+
+    /* Painel de camadas vira uma "gaveta" que sobe de baixo */
+    .floating-panel {
+        top: auto; left: 0; right: 0; bottom: 0;
+        width: 100%;
+        max-height: 62dvh;
+        border-radius: 16px 16px 0 0;
+        border-bottom: 0;
+        z-index: 1100;
+        background: rgba(15, 23, 42, 0.96);
+    }
+    .floating-panel.minimized { transform: translateY(100%); opacity: 1; }
+    .panel-top-bar { padding-top: 0.9rem; position: relative; }
+    .panel-top-bar::before { content: ''; position: absolute; top: 5px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255,255,255,0.35); }
+    .panel-minimize-btn i { transform: rotate(-90deg); }
+    .panel-reopen-btn { top: auto; bottom: 26px; left: 12px; padding: 0.75rem 1.1rem; font-size: 0.95rem; }
+
+    /* Linhas de camada: nome pode ocupar 2 linhas, botões maiores para o dedo */
+    .layer-title { white-space: normal; line-height: 1.25; font-size: 0.85rem; }
+    .row-btn { min-width: 32px; min-height: 32px; }
+    .drag-handle { display: none; }
+    .order-hint { display: none; }
+    .floating-tabs .tab-btn { font-size: 0.78rem; padding-left: 0.3rem; padding-right: 0.3rem; }
+    .layer-sub-select { font-size: 16px; } /* evita o zoom automático do iPhone */
+
+    /* Controles do mapa: zoom pelo gesto de pinça; mapa de fundo só com ícone */
+    .floating-controls-top-right { top: 10px; right: 10px; }
+    .zoom-controls-wrapper { display: none; }
+    .map-ctrl-btn span { display: none; }
+    .map-ctrl-btn { padding: 0.6rem 0.7rem; }
+    .floating-tools-bottom-right { right: 10px; bottom: 26px; }
+    .map-tool-btn { width: 42px; height: 42px; }
+    .map-status-bar { display: none; }
+    .loading-toast { bottom: 84px; }
+    .leaflet-bottom.leaflet-right, .leaflet-bottom.leaflet-left { bottom: 0 !important; right: 0 !important; }
+    .leaflet-control-attribution { font-size: 8px; max-width: 100vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .zoom-hint { bottom: 76px; font-size: 0.78rem; max-width: 70vw; text-align: center; }
+
+    /* Popups cabem na tela e rolam por dentro */
+    .leaflet-popup-content { width: min(310px, calc(100vw - 56px)) !important; min-width: 0 !important; max-width: none !important; }
+    .gis-popup-body { max-height: 46dvh; overflow-y: auto; }
+
+    /* Janelas ocupam a tela toda */
+    .modal-overlay { align-items: stretch; }
+    .modal-content, .modal-content.modal-lg, .modal-content.modal-sm, .modal-table-content {
+        width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0;
+    }
+    .modal-header { padding: 0.7rem 0.9rem; }
+    .modal-header h2 { font-size: 0.95rem; }
+    .modal-body { overflow-y: auto; }
+    .prio-card { grid-template-columns: 28px 1fr 56px; gap: 0.5rem; }
+    .prio-grid { grid-template-columns: 90px 1fr 42px; }
+    .rank-row { grid-template-columns: 110px 1fr; }
+    .prio-tabs { flex-wrap: wrap; }
+    .export-input { font-size: 16px; }
+}

@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_19">
+    <link rel="stylesheet" href="css/style.css?v=20261130_24">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -55,6 +55,14 @@
             <button class="nav-btn" id="btn-measure" title="Ferramenta de Medição de Distância e Área">
                 <i class="fa-solid fa-ruler-combined"></i>
                 <span>Medição</span>
+            </button>
+            <button class="nav-btn" id="btn-open-export" title="Exportar o mapa em PNG ou PDF (com legenda, escala e norte)">
+                <i class="fa-solid fa-file-export"></i>
+                <span>Exportar</span>
+            </button>
+            <button class="nav-btn btn-open-metodologia" title="Metodologia, fontes e limitações">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Metodologia</span>
             </button>
             <button class="nav-btn" id="btn-open-info" title="Sobre o Projeto / Metadados">
                 <i class="fa-solid fa-circle-info"></i>
@@ -385,6 +393,7 @@
                             <li>SGB/SIAGAS (Poços cadastrados)</li>
                             <li>SLU/DF (Papa-Entulhos)</li>
                         </ul>
+                        <button class="about-metodo-btn btn-open-metodologia"><i class="fa-solid fa-book-open"></i> Metodologia, limitações e como citar</button>
                     </div>
                 </div>
             </div>
@@ -598,11 +607,97 @@
     </div>
 
     <!-- Leaflet JS -->
+    <!-- Modal: Exportar mapa -->
+    <div class="modal-overlay" id="modal-export">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-file-export"></i>
+                    <h2>Exportar mapa</h2>
+                </div>
+                <button class="modal-close-btn" id="btn-close-export" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body export-body">
+                <p class="catalog-intro">Gera uma figura com o mapa como está na tela (camadas ligadas, zoom e mapa de fundo), título, legenda, escala, norte e fontes. Enquadre o mapa antes de exportar.</p>
+                <label class="export-label" for="export-titulo">Título</label>
+                <input type="text" id="export-titulo" class="export-input" value="Saneamento Rural no Distrito Federal" maxlength="90">
+                <div class="export-opcoes">
+                    <label><input type="radio" name="export-formato" value="png" checked> Imagem PNG</label>
+                    <label><input type="radio" name="export-formato" value="pdf"> PDF (A4)</label>
+                </div>
+                <label class="export-check"><input type="checkbox" id="export-legenda" checked> Incluir legenda</label>
+                <button class="export-btn" id="btn-export-gerar"><i class="fa-solid fa-download"></i> Gerar e baixar</button>
+                <p class="export-msg" id="export-msg"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Metodologia -->
+    <div class="modal-overlay" id="modal-metodologia">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-book-open"></i>
+                    <h2>Metodologia, fontes e limitações</h2>
+                </div>
+                <button class="modal-close-btn" id="btn-close-metodologia" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body metodo-body">
+                <p>O Geoportal reúne dados públicos para diagnosticar o acesso ao saneamento básico (abastecimento de água, esgotamento sanitário e coleta de lixo) na zona rural do Distrito Federal, comparando-a com a zona urbana. Faz parte de pesquisa de Iniciação Científica (PIBIC) da Universidade de Brasília.</p>
+
+                <h3>1. Recorte territorial</h3>
+                <ul>
+                    <li><b>Zona rural:</b> Macrozona Rural do PDOT-DF. <b>Zona urbana:</b> todo o restante do DF (inclui áreas de proteção sem domicílios).</li>
+                    <li><b>Regiões Administrativas:</b> limites das 35 RAs (SEDUH/SITURB). A área rural de cada RA é a interseção RA × Zona Rural, calculada em grade de 5 m; partes menores que 2 ha são descartadas.</li>
+                    <li>Cada setor censitário é atribuído à zona e à RA onde fica o seu <b>centroide</b> (ponto interno).</li>
+                </ul>
+
+                <h3>2. Indicadores do Censo 2022 (IBGE)</h3>
+                <p>Base: domicílios particulares permanentes ocupados (variável V00001), por setor censitário (Agregados por Setores Censitários, Censo Demográfico 2022).</p>
+                <ul>
+                    <li><b>Sem rede geral de água</b> = domicílios − abastecidos pela rede geral (V00111).</li>
+                    <li><b>Sem rede coletora de esgoto</b> = domicílios − (rede geral ou pluvial + fossa ligada à rede) (V00309 + V00310).</li>
+                    <li><b>Esgotamento inadequado</b> (critério do PLANSAB) = fossa rudimentar, vala, rio/lago/córrego, outra forma (V00312 a V00315) + domicílios sem banheiro nem sanitário (V00238).</li>
+                    <li><b>Sem coleta de lixo</b> = domicílios − coletados por serviço de limpeza ou depositados em caçamba (V00397 + V00398).</li>
+                    <li><b>Sigilo do IBGE:</b> células marcadas com "X" são recuperadas pela diferença do total quando só uma falta no grupo; quando faltam duas ou mais, o restante é dividido igualmente e o setor é marcado como estimado. Setores sem nenhum dado aparecem em cinza.</li>
+                    <li><b>Valores por RA:</b> soma dos domicílios dos setores da zona (rural ou urbana) da RA.</li>
+                </ul>
+
+                <h3>3. Índice de vulnerabilidade em saneamento (0–100)</h3>
+                <p>Média simples de quatro componentes: % sem rede de água, % com esgotamento inadequado, % sem coleta de lixo e renda média do responsável pelo domicílio invertida. A renda é normalizada entre os percentis 5 e 95 dos setores rurais (renda no P5 ou abaixo = 100; no P95 ou acima = 0). A mesma escala é usada na zona urbana, para que as duas sejam comparáveis. Valor da RA = média ponderada pelo número de domicílios. O painel <i>Prioridades</i> lista os setores rurais com 20 domicílios ou mais.</p>
+
+                <h3>4. Distância das ocupações às redes</h3>
+                <p>Distância em linha reta do centro de cada lote mapeado (ocupações identificadas, IPEDF) até o trecho mais próximo da rede de água ou de esgoto da CAESB, calculada em grade de 10 m (transformada de distância euclidiana; erro típico abaixo de 15 m). Considera-se "rede próxima" a distância de até 100 m. Em lotes grandes, o centro pode ficar longe da rede mesmo com a frente do lote ao lado dela.</p>
+
+                <h3>5. Soluções individuais (estimativa)</h3>
+                <p>A camada <i>Fossas e Destino do Lixo</i> <b>não é um cadastro</b>: não existe base pública com a localização das fossas do DF. A proporção de cada tipo de esgotamento e destino do lixo de cada setor rural (Censo 2022) foi distribuída por sorteio entre os lotes mapeados do setor. O resultado mostra o padrão de cada região, não a situação de um lote específico.</p>
+
+                <h3>6. Outras camadas</h3>
+                <ul>
+                    <li><b>Redes de água e esgoto (CAESB):</b> a rede da zona rural é o recorte fornecido; a da zona urbana é a parte da rede completa fora da Zona Rural (divisão em trechos de até 20 m, grade de 5 m).</li>
+                    <li><b>Poços (SGB/SIAGAS):</b> cadastro de poços do DF exportado do SIAGAS. A qualidade compara cor (15 uH) e turbidez (5 uT) com os valores máximos da Portaria GM/MS nº 888/2021; é a análise registrada no cadastro, não uma medição atual.</li>
+                    <li><b>Assentamentos (INCRA)</b> e <b>Papa-Entulhos (SLU/DF)</b>, com os endereços divulgados pelo SLU.</li>
+                </ul>
+
+                <h3>7. Limitações</h3>
+                <ul>
+                    <li>O Censo 2022 é o dado mais recente com detalhe por setor censitário; não há levantamento mais novo com esse recorte para a zona rural.</li>
+                    <li>A atribuição pelo centroide pode colocar setores de divisa na zona ou RA vizinha.</li>
+                    <li>As redes da CAESB e as ocupações refletem a data de cada base; ligações novas ou lotes recentes podem não aparecer.</li>
+                    <li>Distâncias em linha reta não consideram relevo, propriedades ou viabilidade técnica de ligação.</li>
+                </ul>
+
+                <h3>8. Como citar</h3>
+                <p class="metodo-citar">ROSSETTO, Anna Luiza Mendes. <i>Geoportal de Saneamento Rural do Distrito Federal</i>. Brasília: Universidade de Brasília, Programa de Iniciação Científica (PIBIC), 2026. Disponível em: https://annaluizamrossetto-collab.github.io/geoportal-saneamento-rural-df/.</p>
+            </div>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Leaflet Pattern plugin for hatching -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_19"></script>
+    <script src="js/app.js?v=20261130_24"></script>
 </body>
 </html>

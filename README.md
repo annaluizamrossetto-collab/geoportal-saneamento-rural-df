@@ -56,7 +56,10 @@ O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda
 14. **Soluções individuais (estimativa):** cada ocupação recebe um tipo de esgotamento (fossa séptica, fossa rudimentar, rede, outro) ou destino do lixo (coleta, queima, outro) sorteado conforme a proporção do setor censitário no Censo 2022. **É uma estimativa ilustrativa, não um cadastro de fossas**; por isso não tem download.
 15. **Papa-Entulhos (SLU):** 28 pontos de entrega voluntária de entulho e volumosos.
 16. **Desempenho:** os dados do mapa ficam em `dados/web/` em versão leve (geometrias simplificadas, 5 casas decimais). As 219 mil ocupações são desenhadas em canvas como pontos e viram lotes no zoom 15, carregados por blocos. Camadas pesadas só carregam quando ligadas.
-17. **Navegação:** extensão do DF, zoom na zona rural, minha localização e tela cheia.
+17. **Exportar mapa:** botão *Exportar* gera PNG ou PDF (A4) do mapa como está na tela, com título, legenda, escala gráfica, norte e fontes (sem bibliotecas externas).
+18. **Metodologia:** botão *Metodologia* (e link na aba Sobre) com recorte, fórmulas dos indicadores, índice de vulnerabilidade, distâncias, limitações e como citar.
+19. **Celular:** em telas até 640 px o painel vira uma gaveta que sobe de baixo, começa fechado e fecha ao tocar no mapa; janelas ocupam a tela toda; o DF é enquadrado inteiro.
+20. **Navegação:** extensão do DF, zoom na zona rural, minha localização e tela cheia.
 
 ---
 

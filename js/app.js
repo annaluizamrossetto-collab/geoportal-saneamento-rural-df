@@ -17,7 +17,9 @@ document.addEventListener('DOMContentLoaded', () => {
         zoom: DEFAULT_ZOOM,
         minZoom: 3,
         maxZoom: 19,
-        zoomControl: false
+        zoomControl: false,
+        // no celular, passos de zoom menores para o DF caber inteiro na tela estreita
+        zoomSnap: window.matchMedia('(max-width: 640px)').matches ? 0.25 : 1
     });
 
     // Controles de Zoom personalizados no canto superior direito (embaixo do seletor de mapas de fundo)
@@ -45,10 +47,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const basemaps = {
         satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
+            crossOrigin: 'anonymous',   // permite exportar o mapa em PNG/PDF
             attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
         }),
         osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
+            crossOrigin: 'anonymous',
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         })
     };
@@ -2198,7 +2202,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnHomeExtent) {
         btnHomeExtent.addEventListener('click', () => {
             if (layers.limite_df) {
-                map.fitBounds(layers.limite_df.getBounds(), { padding: [20, 20] });
+                map.fitBounds(layers.limite_df.getBounds(), { padding: window.innerWidth <= 640 ? [6, 6] : [20, 20] });
             } else {
                 map.setView(DF_CENTER, DEFAULT_ZOOM);
             }
@@ -2373,4 +2377,283 @@ document.addEventListener('DOMContentLoaded', () => {
             currentZoomDisplay.innerHTML = `<i class="fa-solid fa-magnifying-glass"></i> Zoom: ${map.getZoom()}`;
         }
     });
+
+    // -------------------------------------------------------------------------
+    // 6i. EXPORTAR MAPA (PNG ou PDF) com título, legenda, escala, norte e fontes
+    //     Desenha num canvas os blocos do mapa de fundo e as camadas (todas em canvas);
+    //     o PDF é montado à mão com a imagem JPEG (sem bibliotecas externas).
+    // -------------------------------------------------------------------------
+    const modalExport = document.getElementById('modal-export');
+    const btnOpenExport = document.getElementById('btn-open-export');
+    if (btnOpenExport && modalExport) {
+        btnOpenExport.addEventListener('click', () => modalExport.classList.add('active'));
+        document.getElementById('btn-close-export').addEventListener('click', () => modalExport.classList.remove('active'));
+        document.getElementById('btn-export-gerar').addEventListener('click', gerarExportacao);
+    }
+
+    function paneZ(el) {
+        let z = 0, mult = 1;
+        // soma os z-index dos panes (pane do Leaflet dentro de pane) para ordenar
+        const chain = [];
+        for (let p = el.parentElement; p && p !== map.getContainer(); p = p.parentElement) {
+            if (p.classList && p.classList.contains('leaflet-pane')) chain.unshift(parseInt(getComputedStyle(p).zIndex) || 0);
+        }
+        chain.forEach(v => { z = z * 1000 + v; mult *= 1000; });
+        return z;
+    }
+
+    function desenharMapa(ctx, ox, oy, s) {
+        const box = map.getContainer().getBoundingClientRect();
+        const els = [...map.getContainer().querySelectorAll('.leaflet-pane img.leaflet-tile, .leaflet-pane canvas, .leaflet-marker-pane .papa-icon')]
+            .filter(el => getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none');
+        const itens = els.map((el, i) => ({ el, i, z: paneZ(el) })).sort((a, b) => a.z - b.z || a.i - b.i);
+        let tainted = false;
+        for (const { el } of itens) {
+            const r = el.getBoundingClientRect();
+            if (r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom || !r.width) continue;
+            const x = ox + (r.left - box.left) * s, y = oy + (r.top - box.top) * s;
+            if (el.classList.contains('papa-icon')) {
+                ctx.beginPath(); ctx.arc(x + r.width * s / 2, y + r.height * s / 2, r.width * s / 2, 0, 2 * Math.PI);
+                ctx.fillStyle = '#15803d'; ctx.fill(); ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
+                continue;
+            }
+            if (el.tagName === 'IMG' && (!el.complete || !el.naturalWidth)) continue;
+            const op = parseFloat(getComputedStyle(el.closest('.leaflet-layer') || el).opacity);
+            ctx.globalAlpha = isNaN(op) ? 1 : op;
+            try { ctx.drawImage(el, x, y, r.width * s, r.height * s); } catch (e) { tainted = true; }
+            ctx.globalAlpha = 1;
+        }
+        return tainted;
+    }
+
+    function quebrarTexto(ctx, texto, largura) {
+        const linhas = []; let atual = '';
+        String(texto).split(/\s+/).forEach(p => {
+            const t = atual ? atual + ' ' + p : p;
+            if (ctx.measureText(t).width > largura && atual) { linhas.push(atual); atual = p; } else atual = t;
+        });
+        if (atual) linhas.push(atual);
+        return linhas;
+    }
+
+    // Cores muito claras (feitas para o painel escuro) somem no papel branco
+    function claro(cor) {
+        const m = String(cor).match(/\d+(\.\d+)?/g);
+        if (!m || m.length < 3) return false;
+        const [r, g, b] = m.map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.85;
+    }
+    // Desenha o símbolo de um item da legenda a partir do estilo do elemento da legenda
+    function desenharSimbolo(ctx, el, x, y, s) {
+        const cs = getComputedStyle(el);
+        const w = Math.min(parseFloat(cs.width) || 16, 22) * s, hCss = parseFloat(cs.height);
+        const h = Math.min(isNaN(hCss) ? 12 : Math.max(hCss, 0), 14) * s;
+        const cy = y + 7 * s;
+        const bt = parseFloat(cs.borderTopWidth) || 0;
+        if (h <= 2 * s && bt) { // linha (tracejada/pontilhada/contínua)
+            ctx.save(); ctx.strokeStyle = claro(cs.borderTopColor) ? '#111827' : cs.borderTopColor; ctx.lineWidth = Math.max(2, bt) * s;
+            ctx.setLineDash(cs.borderTopStyle === 'dashed' ? [5 * s, 3 * s] : cs.borderTopStyle === 'dotted' ? [2 * s, 2 * s] : []);
+            ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + 20 * s, cy); ctx.stroke(); ctx.restore();
+            return;
+        }
+        const hh = Math.max(h, 3 * s), yy = cy - hh / 2;
+        const redondo = cs.borderRadius && cs.borderRadius.includes('50%');
+        ctx.save();
+        ctx.beginPath();
+        if (redondo) ctx.arc(x + w / 2, cy, Math.min(w, hh) / 2, 0, 2 * Math.PI); else ctx.rect(x, yy, w, hh);
+        const bg = cs.backgroundColor;
+        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+            ctx.fillStyle = bg; ctx.fill();
+            if (claro(bg) && !bt) { ctx.lineWidth = 1 * s; ctx.strokeStyle = '#9ca3af'; ctx.stroke(); }
+        }
+        if (el.classList.contains('symbol-hatch')) {
+            ctx.save(); ctx.clip(); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2 * s;
+            for (let k = -hh; k < w + hh; k += 4 * s) { ctx.beginPath(); ctx.moveTo(x + k, yy + hh); ctx.lineTo(x + k + hh, yy); ctx.stroke(); }
+            ctx.restore();
+        }
+        if (bt && cs.borderTopStyle !== 'none') { ctx.lineWidth = Math.min(bt, 3) * s; ctx.strokeStyle = cs.borderTopColor; ctx.stroke(); }
+        ctx.restore();
+    }
+
+    function itensLegenda() {
+        const box = document.getElementById('legend-dynamic-content');
+        const out = [];
+        if (!box) return out;
+        box.querySelectorAll('.legend-clean-item, .legend-ramp-title, .legend-ramp-row').forEach(el => {
+            if (el.classList.contains('legend-ramp-title')) { out.push({ tipo: 'sub', texto: el.textContent.trim() }); return; }
+            const sym = el.querySelector('.layer-symbol, .legend-swatch, .legend-line-dashed, .legend-line-solid, .legend-line-dotted, span[class^="legend-"]');
+            out.push({ tipo: el.classList.contains('legend-ramp-row') ? 'classe' : 'camada', sym, texto: el.textContent.trim() });
+        });
+        return out;
+    }
+
+    function escalaGrafica(ctx, x, y, s) {
+        const size = map.getSize(), c = L.point(size.x / 2, size.y / 2);
+        const mpp = map.distance(map.containerPointToLatLng(c), map.containerPointToLatLng(c.add([100, 0]))) / 100;
+        const alvo = mpp * 120;
+        const pot = Math.pow(10, Math.floor(Math.log10(alvo)));
+        const nice = [5, 2, 1].map(k => k * pot).find(v => v <= alvo) || pot;
+        const px = nice / mpp * s;
+        const rot = nice >= 1000 ? `${(nice / 1000).toLocaleString('pt-BR')} km` : `${nice} m`;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x - 8 * s, y - 22 * s, px + 16 * s + 50 * s, 34 * s);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(x, y, px / 2, 5 * s); ctx.strokeStyle = '#111827'; ctx.lineWidth = 1 * s; ctx.strokeRect(x, y, px, 5 * s);
+        ctx.font = `${11 * s}px Inter, Arial, sans-serif`; ctx.textBaseline = 'bottom';
+        ctx.fillText('0', x - 3 * s, y - 2 * s); ctx.fillText(rot, x + px - ctx.measureText(rot).width / 2, y - 2 * s);
+        ctx.restore();
+    }
+
+    function rosaNorte(ctx, x, y, s) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x, y, 22 * s, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.beginPath(); ctx.moveTo(x, y - 16 * s); ctx.lineTo(x + 7 * s, y + 8 * s); ctx.lineTo(x, y + 3 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#9ca3af';
+        ctx.beginPath(); ctx.moveTo(x, y - 16 * s); ctx.lineTo(x - 7 * s, y + 8 * s); ctx.lineTo(x, y + 3 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#111827'; ctx.font = `bold ${10 * s}px Inter, Arial, sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText('N', x, y + 18 * s);
+        ctx.restore();
+    }
+
+    function montarImagem(titulo, comLegenda) {
+        const s = 2;
+        const size = map.getSize();
+        const mapW = size.x * s, mapH = size.y * s;
+        const legW = comLegenda ? 300 * s : 0;
+        const headH = 64 * s, footH = 46 * s, pad = 16 * s;
+        const W = mapW + legW + pad * (comLegenda ? 3 : 2);
+        // altura mínima para caber a legenda
+        const tmp = document.createElement('canvas').getContext('2d');
+        tmp.font = `${11 * s}px Inter, Arial, sans-serif`;
+        const leg = comLegenda ? itensLegenda() : [];
+        let legH = 30 * s;
+        leg.forEach(it => { legH += quebrarTexto(tmp, it.texto, legW - 40 * s).length * 14 * s + 6 * s; });
+        const H = headH + Math.max(mapH, legH) + footH + pad;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+        // cabeçalho
+        ctx.fillStyle = '#003366'; ctx.fillRect(0, 0, W, headH - 8 * s);
+        ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+        ctx.font = `bold ${20 * s}px Inter, Arial, sans-serif`;
+        ctx.fillText(titulo, pad, 22 * s);
+        ctx.font = `${11 * s}px Inter, Arial, sans-serif`;
+        ctx.fillText('Geoportal de Saneamento Rural do DF • PIBIC – Universidade de Brasília', pad, 44 * s);
+        // mapa
+        const mx = pad, my = headH;
+        ctx.save(); ctx.beginPath(); ctx.rect(mx, my, mapW, mapH); ctx.clip();
+        ctx.fillStyle = '#e5e7eb'; ctx.fillRect(mx, my, mapW, mapH);
+        const tainted = desenharMapa(ctx, mx, my, s);
+        ctx.restore();
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = 1 * s; ctx.strokeRect(mx, my, mapW, mapH);
+        rosaNorte(ctx, mx + mapW - 34 * s, my + 34 * s, s);
+        escalaGrafica(ctx, mx + 18 * s, my + mapH - 18 * s, s);
+        // legenda
+        if (comLegenda) {
+            const lx = mx + mapW + pad; let ly = my;
+            ctx.fillStyle = '#111827'; ctx.textBaseline = 'top';
+            ctx.font = `bold ${13 * s}px Inter, Arial, sans-serif`; ctx.fillText('Legenda', lx, ly); ly += 24 * s;
+            leg.forEach(it => {
+                ctx.font = it.tipo === 'camada' ? `600 ${11 * s}px Inter, Arial, sans-serif` : it.tipo === 'sub' ? `italic ${10 * s}px Inter, Arial, sans-serif` : `${10.5 * s}px Inter, Arial, sans-serif`;
+                const recuo = it.tipo === 'camada' ? 0 : 10 * s;
+                const textoX = lx + recuo + (it.tipo === 'sub' ? 0 : 28 * s);
+                const linhas = quebrarTexto(ctx, it.texto, legW - (textoX - lx) - 4 * s);
+                if (it.sym) desenharSimbolo(ctx, it.sym, lx + recuo, ly, s);
+                ctx.fillStyle = it.tipo === 'sub' ? '#374151' : '#111827';
+                linhas.forEach((t, k) => ctx.fillText(t, textoX, ly + k * 14 * s));
+                ly += linhas.length * 14 * s + 6 * s;
+            });
+        }
+        // rodapé
+        const fy = H - footH + 6 * s;
+        ctx.fillStyle = '#374151'; ctx.textBaseline = 'top'; ctx.font = `${9.5 * s}px Inter, Arial, sans-serif`;
+        const hoje = new Date().toLocaleDateString('pt-BR');
+        const fontes = 'Fontes: CAESB (redes), SEDUH/SITURB (RAs), PDOT-DF (Zona Rural), IPEDF (ocupações), INCRA (assentamentos), IBGE – Censo 2022, SGB/SIAGAS (poços), SLU/DF. Mapa de fundo: ' +
+            (activeBasemap === 'osm' ? '© OpenStreetMap' : 'Esri World Imagery') + '. Datum SIRGAS 2000 / WGS 84 (coordenadas geográficas).';
+        quebrarTexto(ctx, fontes, W - 2 * pad).slice(0, 2).forEach((t, k) => ctx.fillText(t, pad, fy + k * 13 * s));
+        ctx.fillText(`Gerado em ${hoje} • ${location.host}${location.pathname}`, pad, fy + 27 * s);
+        return { cv, tainted };
+    }
+
+    function pdfDeJpeg(dataUrl, iw, ih) {
+        const bin = atob(dataUrl.split(',')[1]);
+        const jpg = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
+        // A4 na orientação da imagem, com margem de 20 pt
+        const paisagem = iw >= ih;
+        const PW = paisagem ? 842 : 595, PH = paisagem ? 595 : 842, M = 20;
+        const k = Math.min((PW - 2 * M) / iw, (PH - 2 * M) / ih);
+        const w = iw * k, h = ih * k, x = (PW - w) / 2, y = (PH - h) / 2;
+        const enc = new TextEncoder();
+        const partes = []; const offsets = []; let tam = 0;
+        const add = (p) => { const b = typeof p === 'string' ? enc.encode(p) : p; partes.push(b); tam += b.length; };
+        add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+        const obj = (n, corpo) => { offsets[n] = tam; add(`${n} 0 obj\n`); corpo(); add('\nendobj\n'); };
+        obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+        obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+        obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+        obj(4, () => { add(`<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); add(jpg); add('\nendstream'); });
+        const cont = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+        obj(5, () => add(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`));
+        const xref = tam;
+        add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offsets[n]).padStart(10, '0') + ' 00000 n \n').join('')}`);
+        add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+        return new Blob(partes, { type: 'application/pdf' });
+    }
+
+    function baixarBlob(blob, nome) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = nome;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+
+    async function gerarExportacao() {
+        const btn = document.getElementById('btn-export-gerar');
+        const msg = document.getElementById('export-msg');
+        const titulo = (document.getElementById('export-titulo').value || 'Saneamento Rural no Distrito Federal').trim();
+        const formato = document.querySelector('input[name="export-formato"]:checked').value;
+        const comLegenda = document.getElementById('export-legenda').checked;
+        btn.disabled = true; msg.textContent = 'Gerando...';
+        updateLegend();
+        await new Promise(r => setTimeout(r, 300));
+        try {
+            const { cv, tainted } = montarImagem(titulo, comLegenda);
+            const nome = titulo.replace(/[\\/:*?"<>|]+/g, '').slice(0, 80) || 'mapa';
+            if (formato === 'pdf') {
+                const url = cv.toDataURL('image/jpeg', 0.92);
+                baixarBlob(pdfDeJpeg(url, cv.width, cv.height), nome + '.pdf');
+            } else {
+                const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+                baixarBlob(blob, nome + '.png');
+            }
+            msg.textContent = tainted ? 'Pronto. Parte do mapa de fundo não pôde ser incluída.' : 'Pronto! O arquivo foi baixado.';
+        } catch (err) {
+            console.error(err);
+            msg.textContent = 'Não foi possível gerar o arquivo (' + err.message + ').';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6j. METODOLOGIA e CELULAR
+    // -------------------------------------------------------------------------
+    const modalMetodo = document.getElementById('modal-metodologia');
+    document.querySelectorAll('.btn-open-metodologia').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); modalMetodo.classList.add('active'); }));
+    const btnCloseMetodo = document.getElementById('btn-close-metodologia');
+    if (btnCloseMetodo) btnCloseMetodo.addEventListener('click', () => modalMetodo.classList.remove('active'));
+
+    // No celular o painel começa fechado (o mapa ocupa a tela) e fecha ao tocar no mapa
+    const celular = window.matchMedia('(max-width: 640px)');
+    if (celular.matches) {
+        hidePanel();
+        // enquadra o DF inteiro na tela estreita assim que o limite carregar
+        const enquadrar = setInterval(() => {
+            if (layers.limite_df) { clearInterval(enquadrar); map.fitBounds(layers.limite_df.getBounds(), { padding: [6, 6] }); }
+        }, 200);
+        setTimeout(() => clearInterval(enquadrar), 15000);
+    }
+    map.on('click', () => { if (celular.matches && !document.getElementById('floating-panel').classList.contains('minimized')) hidePanel(); });
+
 });
