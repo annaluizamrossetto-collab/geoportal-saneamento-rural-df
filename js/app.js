@@ -121,7 +121,8 @@ document.addEventListener('DOMContentLoaded', () => {
         saneamento_ra: 'paneSaneamento',
         pocos: 'panePocos',
         fossas: 'paneFossas',
-        papa_entulho: 'panePapaEntulho'
+        papa_entulho: 'panePapaEntulho',
+        drenagem: 'paneDrenagem'
     };
     Object.values(PANE_OF).forEach(name => map.createPane(name));
 
@@ -142,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const canvasEsgotoFull = L.canvas({ pane: 'paneEsgotoFull', padding: 0.5, tolerance: 5 });
     const canvasSaneamento = L.canvas({ pane: 'paneSaneamento', padding: 0.5 });
     const canvasPocos = L.canvas({ pane: 'panePocos', padding: 0.5, tolerance: 4 });
+    const canvasDrenagem = L.canvas({ pane: 'paneDrenagem', padding: 0.5, tolerance: 4 });
 
     // -------------------------------------------------------------------------
     // 3. HACHURAS DIAGONAIS PARA A ZONA RURAL (BRANCAS/CLARAS COMO NO QGIS)
@@ -318,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130h';
+    const DATA_VERSION = '20261130i';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -330,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // GERAR_SHAPEFILES.bat (com o mesmo nome em UTILITÁRIOS\gerar_shapefiles.py).
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
-        'limite_df', 'papa_entulho', 'pocos', 'fossas', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
+        'limite_df', 'drenagem', 'papa_entulho', 'pocos', 'fossas', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
         'zona_rural', 'assentamentos', 'ocupacoes', 'ra', 'saneamento_ra'
     ];
 
@@ -344,6 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
         rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Rede de água da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
         rede_esgoto_full: { symbol: 'symbol-esgoto-full',   desc: 'Rede de esgoto da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
+        drenagem:         { symbol: 'symbol-drenagem', desc: 'Dispositivos de drenagem mapeados no OpenStreetMap: bueiros e travessias de água sob vias, canais e valas de drenagem, bacias de detenção e de infiltração. Não é o cadastro oficial da NOVACAP (não publicado); a cobertura é parcial. © colaboradores do OpenStreetMap (ODbL).' },
         papa_entulho:     { symbol: 'symbol-papa', desc: 'Os 28 Papa-Entulhos do SLU (entrega voluntária de entulho, volumosos, poda, recicláveis e óleo de cozinha). Fonte: slu.df.gov.br/papa-entulho.' },
         fossas:           { symbol: 'symbol-fossas', semDownload: true, desc: 'Estimativa, por lote mapeado, do destino do esgoto (fossa séptica, fossa rudimentar...) e do lixo, a partir da composição de cada setor censitário rural (IBGE, Censo 2022).' },
         pocos:            { symbol: 'symbol-pocos',         desc: 'Poços tubulares e de monitoramento cadastrados no SIAGAS (Serviço Geológico do Brasil), com uso da água, profundidade, níveis e qualidade da água.' },
@@ -1735,7 +1738,8 @@ document.addEventListener('DOMContentLoaded', () => {
         saneamento_ra: 'chk-saneamento-ra',
         pocos: 'chk-pocos',
         fossas: 'chk-fossas',
-        papa_entulho: 'chk-papa-entulho'
+        papa_entulho: 'chk-papa-entulho',
+        drenagem: 'chk-drenagem'
     };
 
     // Camadas que só são baixadas quando o usuário liga (ou dá zoom)
@@ -1755,6 +1759,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saneamento_ra: () => loadSaneamentoLayer(),
         pocos: () => loadPocosLayer(),
         fossas: () => loadFossasLayer(),
+        drenagem: () => loadDrenagemLayer(),
         papa_entulho: () => loadLayer('papa_entulho', 'dados/PAPA_ENTULHOS_SLU.geojson', {
             pane: 'panePapaEntulho',
             defaultOn: false,
@@ -1876,7 +1881,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const html = getPanelOrder()
             .filter(key => layers[key] && map.hasLayer(layers[key]))
-            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'fossas' ? fossasLegendHtml() : `
+            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'drenagem' ? drenagemLegendHtml() : key === 'fossas' ? fossasLegendHtml() : `
                 <div class="legend-clean-item">
                     <span class="layer-symbol ${LAYER_INFO[key].symbol}"></span>
                     <span>${getLayerTitle(key)}</span>
@@ -2342,7 +2347,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 15. IDENTIFICAÇÃO POR CLIQUE (respeita a ordem do painel)
     // -------------------------------------------------------------------------
     const CLICKABLE_LAYERS = new Set(['rede_agua_clip', 'rede_esgoto_clip', 'assentamentos', 'ocupacoes',
-                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'fossas']);
+                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'fossas', 'drenagem']);
 
     function findFeatureLayerAt(group, layerPoint) {
         const subs = group._layers;
@@ -2665,5 +2670,60 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => clearInterval(enquadrar), 15000);
     }
     map.on('click', () => { if (celular.matches && !document.getElementById('floating-panel').classList.contains('minimized')) hidePanel(); });
+
+
+
+    // -------------------------------------------------------------------------
+    // 6k. DISPOSITIVOS DE DRENAGEM (OpenStreetMap) — gerado por UTILITÁRIOS\drenagem_osm.py
+    // -------------------------------------------------------------------------
+    const DRENAGEM_TIPOS = [
+        { tipo: 'Bueiro / travessia de água sob via', color: '#0891b2', label: 'Bueiro / travessia sob via' },
+        { tipo: 'Canal de drenagem', color: '#7c3aed', label: 'Canal de drenagem' },
+        { tipo: 'Vala de drenagem', color: '#a16207', label: 'Vala de drenagem' },
+        { tipo: 'Bacia de detenção / retenção', color: '#be123c', label: 'Bacia de detenção / retenção' },
+        { tipo: 'Bacia de infiltração', color: '#15803d', label: 'Bacia de infiltração' },
+        { tipo: 'Poço de visita / boca de lobo pluvial', color: '#111827', label: 'Poço de visita / boca de lobo' }
+    ];
+    function drenagemCor(t) { return (DRENAGEM_TIPOS.find(c => c.tipo === t) || { color: '#64748b' }).color; }
+    async function loadDrenagemLayer() {
+        const layer = await loadLayer('drenagem', 'dados/DISPOSITIVOS_DRENAGEM_OSM.geojson', {
+            pane: 'paneDrenagem',
+            renderer: canvasDrenagem,
+            defaultOn: false,
+            style: f => ({ pane: 'paneDrenagem', renderer: canvasDrenagem, radius: 4.5, weight: 1.2, color: '#ffffff',
+                           fillColor: drenagemCor(f.properties.tipo), fillOpacity: 0.95 }),
+            pointToLayer: (f, latlng) => L.circleMarker(latlng, { pane: 'paneDrenagem', renderer: canvasDrenagem })
+        });
+        if (layer) layer.bindPopup(l => {
+            const p = l.feature.properties || {};
+            const linha = (r, v) => v ? `<div class="gis-prop-row"><span class="gis-prop-label">${r}:</span><span class="gis-prop-value">${escapeHtml(v)}</span></div>` : '';
+            const id = String(p.osm_id || '');
+            const url = id ? `https://www.openstreetmap.org/${({ n: 'node', w: 'way', r: 'relation' })[id[0]]}/${id.slice(1)}` : '';
+            return `<div class="gis-popup">
+                <div class="gis-popup-header" style="background:${drenagemCor(p.tipo)};">
+                    <i class="fa-solid fa-water"></i>
+                    <div><h3>${escapeHtml(p.tipo)}</h3><span class="gis-popup-header-sub">Drenagem • OpenStreetMap</span></div>
+                </div>
+                <div class="gis-popup-body">
+                    ${linha('Curso d\'água / nome', p.nome)}
+                    ${linha('Zona', p.zona)}
+                    ${linha('Região Administrativa', p.ra)}
+                    ${linha('Dimensão', p.dimensao)}
+                    ${url ? `<div class="gis-prop-row"><span class="gis-prop-label">Objeto no OSM:</span><span class="gis-prop-value"><a href="${url}" target="_blank" rel="noopener">${escapeHtml(id)}</a></span></div>` : ''}
+                    <div class="gis-popup-note">Mapeamento colaborativo (© colaboradores do OpenStreetMap, ODbL). Não é o cadastro oficial da NOVACAP e não cobre todos os dispositivos, como bocas de lobo e galerias.</div>
+                </div></div>`;
+        }, { maxWidth: 320, minWidth: 260 });
+        return layer;
+    }
+    function drenagemLegendHtml() {
+        return `
+            <div class="legend-clean-item legend-block">
+                <span class="layer-symbol symbol-drenagem"></span>
+                <span>${getLayerTitle('drenagem')}</span>
+            </div>
+            <div class="legend-ramp">
+                ${DRENAGEM_TIPOS.map(c => `<div class="legend-ramp-row"><span class="legend-swatch legend-swatch-round" style="background:${c.color}"></span>${c.label}</div>`).join('')}
+            </div>`;
+    }
 
 });

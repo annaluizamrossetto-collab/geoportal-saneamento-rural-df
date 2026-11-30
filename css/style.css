@@ -1771,3 +1771,13 @@ body {
     .prio-tabs { flex-wrap: wrap; }
     .export-input { font-size: 16px; }
 }
+
+/* Dispositivos de drenagem */
+.symbol-drenagem { width: 12px; height: 12px; border-radius: 50%; background: #0891b2; border: 2px solid #ffffff; margin: 0 2px; }
+
+/* Nomes das camadas e textos da legenda sem cortar (quebram em 2 linhas) */
+.layer-title { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.legend-clean-item span:last-child, .legend-ramp-row, .legend-ramp-title { white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 641px) {
+    .floating-panel { max-height: calc(100vh - var(--navbar-height) - var(--footer-height) - 36px); }
+}

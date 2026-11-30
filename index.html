@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_26">
+    <link rel="stylesheet" href="css/style.css?v=20261130_27">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -139,6 +139,21 @@
                             <div class="row-actions">
                                 <button class="row-btn btn-zoom" data-zoom="limite_df" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
                                 <button class="row-btn btn-dl" data-dl="limite_df" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Dispositivos de drenagem (OpenStreetMap) -->
+                        <div class="layer-control-row" data-layer="drenagem">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-drenagem">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Dispositivos de Drenagem (OSM)</span>
+                            <span class="layer-symbol symbol-drenagem" title="Bueiros, canais, valas e bacias de drenagem"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="drenagem" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="drenagem" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
                             </div>
                         </div>
 
@@ -394,6 +409,7 @@
                             <li>IBGE – Censo Demográfico 2022 (setores censitários)</li>
                             <li>SGB/SIAGAS (Poços cadastrados)</li>
                             <li>SLU/DF (Papa-Entulhos)</li>
+                            <li>OpenStreetMap (dispositivos de drenagem)</li>
                         </ul>
                         <button class="about-metodo-btn btn-open-metodologia"><i class="fa-solid fa-book-open"></i> Metodologia, limitações e como citar</button>
                     </div>
@@ -705,6 +721,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_26"></script>
+    <script src="js/app.js?v=20261130_27"></script>
 </body>
 </html>
