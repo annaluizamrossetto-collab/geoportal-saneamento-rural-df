@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
         center: DF_CENTER,
         zoom: DEFAULT_ZOOM,
         minZoom: 3,
-        maxZoom: 19,
+        maxZoom: 20,
         zoomControl: false,
         // no celular, passos de zoom menores para o DF caber inteiro na tela estreita
         zoomSnap: window.matchMedia('(max-width: 640px)').matches ? 0.25 : 1
@@ -56,18 +56,53 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Ortofoto oficial do DF (SEDUH/IDE-DF, 2021, 50 cm) servida como ImageServer.
+    // As feições cadastrais (lotes, edificações) foram restituídas sobre essa
+    // base, por isso ela "encaixa" com os polígonos. O mosaico global da Esri
+    // tem deslocamentos de 10-25 m no DF e não tem imagem acima do zoom 17
+    // ("Map data not yet available") — por isso só é usado nas escalas pequenas.
+    const OrtoIDEDF = L.TileLayer.extend({
+        getTileUrl(c) {
+            const ts = this.getTileSize();
+            const nw = L.point(c.x * ts.x, c.y * ts.y), se = nw.add(ts);
+            const crs = this._map.options.crs;
+            const a = crs.project(crs.pointToLatLng(nw, c.z)), b = crs.project(crs.pointToLatLng(se, c.z));
+            return 'https://www.geoservicos.ide.df.gov.br/arcgis/rest/services/Imagens/2021_50CM/ImageServer/exportImage' +
+                `?bbox=${a.x},${b.y},${b.x},${a.y}&bboxSR=3857&imageSR=3857&size=${ts.x},${ts.y}&format=jpgpng&f=image`;
+        }
+    });
+    const esriSat = () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 21, maxNativeZoom: 17,
+        crossOrigin: 'anonymous',   // permite exportar o mapa em PNG/PDF
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+    });
+    const ortoDF = (minZoom) => {
+        const lyr = new OrtoIDEDF('', {
+            minZoom, maxZoom: 21, crossOrigin: 'anonymous', keepBuffer: 1,
+            attribution: 'Ortofoto 2021 (50 cm) &copy; SEDUH / IDE-DF'
+        });
+        // o ImageServer do GDF às vezes responde "General function failure";
+        // uma nova tentativa quase sempre funciona
+        lyr.on('tileerror', (e) => {
+            const t = e.tile, n = (t._tent || 0) + 1;
+            if (n > 3) return;
+            t._tent = n;
+            setTimeout(() => { t.src = e.tile.src.replace(/&tent=\d+$/, '') + '&tent=' + n; }, 400 * n);
+        });
+        return lyr;
+    };
     const basemaps = {
-        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19,
-            crossOrigin: 'anonymous',   // permite exportar o mapa em PNG/PDF
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
-        }),
+        // Satélite: Esri nas escalas regionais + ortofoto do DF a partir do zoom 15
+        satellite: L.layerGroup([esriSat(), ortoDF(15)]),
+        orto: L.layerGroup([esriSat(), ortoDF(0)]),
         osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
+            maxZoom: 21, maxNativeZoom: 19,
             crossOrigin: 'anonymous',
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         })
     };
+    // layerGroup não tem bringToBack: garante que o fundo fique sob as camadas
+    Object.values(basemaps).forEach(b => { if (!b.bringToBack) b.bringToBack = function () { this.eachLayer(l => l.bringToBack && l.bringToBack()); return this; }; });
 
     // Google / Esri Satellite ativado por padrão
     basemaps.satellite.addTo(map);
@@ -331,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130m';
+    const DATA_VERSION = '20261130n';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -1176,8 +1211,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     ctx.closePath();
                 }));
-                ctx.fillStyle = cor; ctx.globalAlpha = 0.8; ctx.fill('evenodd');
-                ctx.globalAlpha = 1; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 0.7; ctx.stroke();
+                ctx.fillStyle = cor; ctx.globalAlpha = 0.38; ctx.fill('evenodd');
+                ctx.globalAlpha = 1; ctx.strokeStyle = cor; ctx.lineWidth = 1.6; ctx.stroke();
             });
         });
         if (pendentes.length) Promise.all(pendentes).then(() => { if (this._map) this.redraw(); });
@@ -2775,7 +2810,6 @@ document.addEventListener('DOMContentLoaded', () => {
         updateLegend();
     }
 
-    window.geoportalDebug = { ehRural, mascaraRural, zonaOkPt, aplicarFiltroZona };
     document.querySelectorAll('#zona-filtro button').forEach(b => {
         L.DomEvent.disableClickPropagation(b);
         b.addEventListener('click', () => aplicarFiltroZona(b.dataset.zona));

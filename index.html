@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_38">
+    <link rel="stylesheet" href="css/style.css?v=20261130_39">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -425,7 +425,12 @@
                         <div class="basemap-card active" data-basemap="satellite">
                             <div class="basemap-thumb basemap-sat-thumb"></div>
                             <span class="basemap-name">Satélite HD</span>
-                            <span class="basemap-desc">Google / Esri Satellite</span>
+                            <span class="basemap-desc">Esri + ortofoto do DF (zoom &ge; 15)</span>
+                        </div>
+                        <div class="basemap-card" data-basemap="orto">
+                            <div class="basemap-thumb basemap-sat-thumb"></div>
+                            <span class="basemap-name">Ortofoto DF 2021</span>
+                            <span class="basemap-desc">SEDUH/IDE-DF, 50 cm</span>
                         </div>
                         <div class="basemap-card" data-basemap="osm">
                             <div class="basemap-thumb basemap-osm-thumb"></div>
@@ -692,7 +697,16 @@
                 <p><b>Por setor e por RA (dado real):</b> a camada <i>Saneamento por RA</i> traz a proporção de domicílios com esgoto em fossa séptica (V00311), em fossa rudimentar (V00312), com lixo queimado na propriedade (V00399) e com água de poço profundo ou raso (V00112 + V00113), sobre os domicílios ocupados (V00001). Fossa séptica e poço aparecem em tons de azul (indicam o uso da solução, não um problema em si); fossa rudimentar e lixo queimado, em laranja.</p>
 
                 <h3>5b. Complemento das Ocupações Identificadas</h3>
-                <p>A base de lotes ocupados foi cruzada com as edificações do mapeamento oficial do DF (camada <i>Edificação</i> da SEDUH/IDE-DF, restituições aerofotogramétricas de 2016 e 2023) na Zona Rural. Das 71.424 edificações, 97% já estavam dentro de algum lote. As 2.035 que ficavam fora de qualquer lote (com tolerância de cerca de 3 m), exceto as marcadas como destruídas, foram acrescentadas à camada <i>Ocupações Identificadas</i> com o contorno da própria edificação, somando 221.933 ocupações. Distâncias às redes e indicadores por setor já incluem o complemento. Construções posteriores a 2023 não aparecem, e parte do complemento pode ser galpão ou anexo.</p>
+                <p>A base de lotes ocupados foi cruzada com as edificações do mapeamento oficial do DF (camada <i>Edificação</i> da SEDUH/IDE-DF, restituições aerofotogramétricas de 2016 e 2023) na Zona Rural. Das 71.424 edificações, 97% já estavam dentro de algum lote. As 2.035 que ficavam fora de qualquer lote (com tolerância de cerca de 3 m), exceto as marcadas como destruídas, foram acrescentadas à camada <i>Ocupações Identificadas</i> com o contorno da própria edificação. Distâncias às redes e indicadores por setor já incluem o complemento. Construções posteriores a 2023 não aparecem, e parte do complemento pode ser galpão ou anexo.</p>
+
+                <h3>5c. Posição e qualidade dos polígonos de ocupação</h3>
+                <p>A camada <i>Ocupações Identificadas</i> junta duas origens: 54.962 lotes do cadastro do GDF (IDE-DF, com endereço) e 164.936 contornos de construções do <b>Google Open Buildings v3</b>, detectados por inteligência artificial em imagens de satélite, cada um com um índice de confiança (0,65 a 1). Três ajustes foram feitos:</p>
+                <ul>
+                    <li><b>Imagem de fundo:</b> o mosaico mundial da Esri não tem imagem acima do zoom 17 no DF rural e tem deslocamentos de 10 a 25 m em relação ao cadastro. A partir do zoom 15, o fundo <i>Satélite</i> passa a usar a <b>ortofoto de 2021 (50 cm) da SEDUH/IDE-DF</b>, sobre a qual lotes e edificações foram restituídos. Os lotes ficam semitransparentes para a casa aparecer por baixo.</li>
+                    <li><b>Contornos de baixa confiança:</b> nas áreas com mapeamento da SEDUH, só 22% (área &lt; 20 m²) a 39% (20 a 50 m²) dos contornos do Google com confiança abaixo de 0,75 coincidem com uma edificação real; o resto é copa de árvore, solo exposto ou sombra. Foram retirados os 35.305 contornos com confiança &lt; 0,75, área &lt; 50 m² e sem edificação da SEDUH a até 10 m.</li>
+                    <li><b>Lotes fora do lugar:</b> 12.455 lotes com endereço foram comparados ao cadastro atual da IDE-DF. Em 235 o lote de mesmo endereço está a mais de 25 m; nos 94 em que o lote original não tem nenhuma edificação e o oficial tem, a geometria foi trocada pela oficial. Não há deslocamento sistemático da camada (o melhor ajuste em várias áreas de teste foi 0 m).</li>
+                </ul>
+                <p>Resultado: 186.628 ocupações no Geoportal. Distâncias às redes e indicadores por setor foram recalculados.</p>
 
                 <h3>6. Outras camadas</h3>
                 <ul>
@@ -720,6 +734,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_38"></script>
+    <script src="js/app.js?v=20261130_39"></script>
 </body>
 </html>
