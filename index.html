@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_11">
+    <link rel="stylesheet" href="css/style.css?v=20261130_16">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -43,6 +43,10 @@
             <button class="nav-btn" id="btn-open-catalog" title="Catálogo e Download de Dados Espaciais">
                 <i class="fa-solid fa-cloud-arrow-down"></i>
                 <span>Catálogo &amp; Baixar</span>
+            </button>
+            <button class="nav-btn nav-btn-destaque" id="btn-open-prioridades" title="Áreas rurais mais vulneráveis (saneamento + renda)">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Prioridades</span>
             </button>
             <button class="nav-btn" id="btn-open-table" title="Tabela de Atributos">
                 <i class="fa-solid fa-table"></i>
@@ -125,6 +129,21 @@
                             </div>
                         </div>
 
+                        <!-- Papa-Entulhos (SLU) -->
+                        <div class="layer-control-row" data-layer="papa_entulho">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-papa-entulho">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Papa-Entulhos (SLU)</span>
+                            <span class="layer-symbol symbol-papa" title="Pontos de entrega voluntária do SLU"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="papa_entulho" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="papa_entulho" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
                         <!-- Poços cadastrados (SIAGAS) -->
                         <div class="layer-control-row has-sub" data-layer="pocos">
                             <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -142,6 +161,26 @@
                                 <select id="sel-pocos-cor" class="layer-sub-select" title="Cor dos poços">
                                     <option value="uso">Cor pelo uso da água</option>
                                     <option value="qualidade">Cor pela qualidade da água (cor e turbidez)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Fossas e destino do lixo (estimativa Censo 2022) -->
+                        <div class="layer-control-row has-sub" data-layer="fossas">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-fossas">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Fossas e Destino do Lixo (estimativa)</span>
+                            <span class="layer-symbol symbol-fossas" title="Pontos por lote mapeado"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="fossas" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                            </div>
+                            <div class="layer-sub">
+                                <select id="sel-fossas-modo" class="layer-sub-select" title="O que mostrar">
+                                    <option value="esgoto">Esgoto: fossas sépticas e rudimentares</option>
+                                    <option value="lixo">Lixo: coletado, queimado ou outro destino</option>
                                 </select>
                             </div>
                         </div>
@@ -334,6 +373,7 @@
                             <li>INCRA (Assentamentos Rurais)</li>
                             <li>IBGE – Censo Demográfico 2022 (setores censitários)</li>
                             <li>SGB/SIAGAS (Poços cadastrados)</li>
+                            <li>SLU/DF (Papa-Entulhos)</li>
                         </ul>
                     </div>
                 </div>
@@ -400,7 +440,7 @@
                     <span id="current-zoom"><i class="fa-solid fa-magnifying-glass"></i> Zoom: 10</span>
                 </div>
                 <div class="status-right">
-                    <span>Distrito Federal &bull; SIRGAS 2000 / WGS 84</span>
+                    <span class="status-crs">Distrito Federal &bull; SIRGAS 2000 / WGS 84</span>
                 </div>
             </footer>
         </main>
@@ -475,6 +515,26 @@
     </div>
 
     <!-- Modal: Catálogo Completo de Downloads (Estilo Geoportal DF) -->
+    <div class="modal-overlay" id="modal-prioridades">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <h2>Áreas prioritárias • Saneamento rural (IBGE, Censo 2022)</h2>
+                </div>
+                <button class="modal-close-btn" id="btn-close-prioridades"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="prio-tabs">
+                    <button class="prio-tab active" data-aba="setores">Setores censitários rurais</button>
+                    <button class="prio-tab" data-aba="ras">Regiões Administrativas (área rural)</button>
+                </div>
+                <p class="catalog-intro">Ordenado pelo <strong>índice de vulnerabilidade</strong> (0–100): média de % sem rede de água, % com esgoto inadequado, % sem coleta de lixo e renda do responsável (invertida). Setores com menos de 20 domicílios não entram na lista. Clique num item para vê-lo no mapa.</p>
+                <div id="prioridades-lista" class="prio-lista"></div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="modal-ranking">
         <div class="modal-content modal-lg">
             <div class="modal-header">
@@ -533,6 +593,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_11"></script>
+    <script src="js/app.js?v=20261130_16"></script>
 </body>
 </html>

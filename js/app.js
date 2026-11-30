@@ -115,7 +115,9 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_agua_full: 'paneAguaFull',
         rede_esgoto_full: 'paneEsgotoFull',
         saneamento_ra: 'paneSaneamento',
-        pocos: 'panePocos'
+        pocos: 'panePocos',
+        fossas: 'paneFossas',
+        papa_entulho: 'panePapaEntulho'
     };
     Object.values(PANE_OF).forEach(name => map.createPane(name));
 
@@ -312,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130d';
+    const DATA_VERSION = '20261130e';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -324,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // GERAR_SHAPEFILES.bat (com o mesmo nome em UTILITÁRIOS\gerar_shapefiles.py).
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
-        'limite_df', 'pocos', 'rede_agua_clip', 'rede_esgoto_clip', 'zona_rural', 'assentamentos',
+        'limite_df', 'papa_entulho', 'pocos', 'fossas', 'rede_agua_clip', 'rede_esgoto_clip', 'zona_rural', 'assentamentos',
         'ocupacoes', 'ra', 'saneamento_ra', 'rede_agua_full', 'rede_esgoto_full'
     ];
 
@@ -338,6 +340,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
         rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Malha completa de água do DF (CAESB).' },
         rede_esgoto_full: { symbol: 'symbol-esgoto-full',   desc: 'Malha completa de esgoto do DF (CAESB).' },
+        papa_entulho:     { symbol: 'symbol-papa', desc: 'Os 28 Papa-Entulhos do SLU (entrega voluntária de entulho, volumosos, poda, recicláveis e óleo de cozinha). Fonte: slu.df.gov.br/papa-entulho.' },
+        fossas:           { symbol: 'symbol-fossas', semDownload: true, desc: 'Estimativa, por lote mapeado, do destino do esgoto (fossa séptica, fossa rudimentar...) e do lixo, a partir da composição de cada setor censitário rural (IBGE, Censo 2022).' },
         pocos:            { symbol: 'symbol-pocos',         desc: 'Poços tubulares e de monitoramento cadastrados no SIAGAS (Serviço Geológico do Brasil), com uso da água, profundidade, níveis e qualidade da água.' },
         saneamento_ra:    { symbol: 'symbol-saneamento',    desc: 'Domicílios da Zona Rural sem rede de água, sem rede de esgoto, com esgoto inadequado e sem coleta de lixo, por RA e por setor censitário (IBGE, Censo 2022).' }
     };
@@ -503,7 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function initAllLayers() {
         // 1. Regiões Administrativas (Fundo dos vetores)
-        const raPromise = loadLayer('ra', 'dados/REGIOES_ADMINISTRATIVAS.geojson', {
+        const raPromise = loadLayer('ra', 'dados/web/ra.json', {
             pane: 'paneRA',
             renderer: canvasRA,
             style: layerStyles.ra,
@@ -548,47 +552,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // 2. Ocupações Identificadas (Todas as 219k feições em Laranja Puro #ff6600)
-        const ocupacoesPromise = loadLayer('ocupacoes', 'dados/OCUPACOES_IDENTIFICADAS_WEB.geojson', {
-            pane: 'paneOcupacoes',
-            renderer: canvasOcupacoes,
-            style: (f) => ocupacoesStyle(f),
-            defaultOn: true
-        }).then(layer => {
-            if (!layer) return;
-            // Um único popup para a camada inteira (economiza memória com 219 mil feições)
-            layer.bindPopup(l => {
-                const props = (l.feature && l.feature.properties) || {};
-                const end = escapeHtml(props.e || props.endereco || props.lt_enderec || 'S/N');
-                const setor = escapeHtml(props.s || props.setor || props.lt_setor || 'Zona Rural');
-                const ra = escapeHtml(props.r || props.ra || props.lt_ra || 'N/D');
-                return `
-                    <div class="gis-popup">
-                        <div class="gis-popup-header" style="background: #ff6600;">
-                            <i class="fa-solid fa-house-chimney-window"></i>
-                            <div>
-                                <h3>${setor}</h3>
-                                <span class="gis-popup-header-sub">Ocupação Identificada</span>
-                            </div>
-                        </div>
-                        <div class="gis-popup-body">
-                            <div class="gis-prop-row">
-                                <span class="gis-prop-label">Endereço:</span>
-                                <span class="gis-prop-value">${end}</span>
-                            </div>
-                            <div class="gis-prop-row">
-                                <span class="gis-prop-label">Setor:</span>
-                                <span class="gis-prop-value">${setor}</span>
-                            </div>
-                            <div class="gis-prop-row">
-                                <span class="gis-prop-label">RA:</span>
-                                <span class="gis-prop-value">${ra}</span>
-                            </div>
-                            ${ocupDistRows(l)}
-                        </div>
-                    </div>`;
-            });
-        });
+        // 2. Ocupações Identificadas: pontos leves na visão geral e polígonos por blocos
+        //    quando o mapa está aproximado (ver item 6c)
+        const ocupacoesPromise = loadOcupacoesLayer();
 
         // 3. Assentamentos Rurais (Amarelo Ouro #ffd700)
         const assentamentosPromise = loadLayer('assentamentos', 'dados/ASSENTAMENTOS_RURAIS.geojson', {
@@ -643,7 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // 4. Zona Rural Merge (APENAS Hachuras Diagonais - Sem linhas de limite tracejadas)
-        const zonaRuralPromise = loadLayer('zona_rural', 'dados/ZONA_RURAL_MERGE.geojson', {
+        const zonaRuralPromise = loadLayer('zona_rural', 'dados/web/zona_rural.json', {
             pane: 'paneZonaRural',
             interactive: false,
             style: () => layerStyles.zona_rural,
@@ -662,7 +628,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // 5. Rede de Esgoto (Clip) - Linha verde fina (#00cc44)
-        const esgotoPromise = loadLayer('rede_esgoto_clip', 'dados/REDE_ESGOTO_CLIP.geojson', {
+        const esgotoPromise = loadLayer('rede_esgoto_clip', 'dados/web/rede_esgoto_clip.json', {
             pane: 'paneEsgoto',
             renderer: canvasEsgoto,
             style: layerStyles.rede_esgoto_clip,
@@ -690,7 +656,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // 6. Rede de Água (Clip) - Linha azul fina (#0055ff)
-        const aguaPromise = loadLayer('rede_agua_clip', 'dados/REDE_AGUA_CLIP.geojson', {
+        const aguaPromise = loadLayer('rede_agua_clip', 'dados/web/rede_agua_clip.json', {
             pane: 'paneAgua',
             renderer: canvasAgua,
             style: layerStyles.rede_agua_clip,
@@ -718,7 +684,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // 7. Limite do DF (Topo de todos os vetores como no QGIS) - Preto sólido
-        const limitePromise = loadLayer('limite_df', 'dados/LIMITE_DF.geojson', {
+        const limitePromise = loadLayer('limite_df', 'dados/web/limite_df.json', {
             pane: 'paneLimite',
             interactive: false,
             style: layerStyles.limite_df,
@@ -781,7 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const p = feature.properties || {};
         const ind = SANEAMENTO_INDICADORES[saneamentoState.indicador];
         const value = p.sem_dado === 1 ? null : p[ind.setor];
-        return { pane: 'paneSaneamento', fillColor: saneamentoColor(value), fillOpacity: 0.78,
+        return { pane: 'paneSaneamento', fillColor: saneamentoColor(value), fillOpacity: 0.68,
                  color: '#ffffff', weight: 0.5, opacity: 0.6 };
     }
 
@@ -794,7 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (saneamentoState.nivel === 'setor') {
             return Object.assign({ pane: 'paneSaneamento', fill: false }, LIMITE_RURAL_RA);
         }
-        return Object.assign({ pane: 'paneSaneamento', fill: true, fillColor: saneamentoColor(p[ind.ra]), fillOpacity: 0.78 },
+        return Object.assign({ pane: 'paneSaneamento', fill: true, fillColor: saneamentoColor(p[ind.ra]), fillOpacity: 0.68 },
                              LIMITE_RURAL_RA);
     }
 
@@ -947,61 +913,283 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // -------------------------------------------------------------------------
-    // 6c. OCUPAÇÕES: DISTÂNCIA ATÉ A REDE CAESB MAIS PRÓXIMA
-    //     dados/OCUPACOES_DIST_REDE.json: arrays na mesma ordem das feições de
-    //     OCUPACOES_IDENTIFICADAS_WEB.geojson (gerado por UTILITÁRIOS\censo2022\distancias_rede.py)
+    // 6c. OCUPAÇÕES (219 mil lotes) — CAMADA LEVE EM CANVAS
+    //     • Visão geral: um ponto por lote (dados/web/ocup_pontos.json, ~2 MB)
+    //     • Zoom >= 15: polígonos dos lotes, carregados por blocos de 0,02°
+    //       (dados/web/ocup_tiles/*.json) só para a área visível
+    //     • Cores: padrão, distância até a rede (dados/OCUPACOES_DIST_REDE.json)
+    //       Gerado por UTILITÁRIOS\censo2022\otimizar_web.py
     // -------------------------------------------------------------------------
+    const OCUP_DETAIL_ZOOM = 15;
     const OCUP_DIST_CLASSES = [
         { max: 100,      color: '#16a34a', label: 'Até 100 m' },
         { max: 500,      color: '#facc15', label: '100 – 500 m' },
         { max: 1000,     color: '#f97316', label: '500 m – 1 km' },
         { max: Infinity, color: '#b91c1c', label: 'Mais de 1 km' }
     ];
+    const SOLUCOES = {
+        esgoto: { titulo: 'Destino do esgoto (estimativa)', classes: [
+            { cod: 2, color: '#2563eb', label: 'Fossa séptica' },
+            { cod: 3, color: '#dc2626', label: 'Fossa rudimentar' },
+            { cod: 4, color: '#7c3aed', label: 'Vala, rio, outra forma ou sem banheiro' },
+            { cod: 1, color: '#16a34a', label: 'Rede geral' }] },
+        lixo: { titulo: 'Destino do lixo (estimativa)', classes: [
+            { cod: 2, color: '#ea580c', label: 'Queimado na propriedade' },
+            { cod: 3, color: '#7c2d12', label: 'Enterrado, jogado em terreno ou outro' },
+            { cod: 1, color: '#16a34a', label: 'Coletado' }] }
+    };
+    let ocupPts = null;        // { n, mx, my (Web Mercator 0..1), lon, lat, bounds }
     let ocupDist = null;
     let ocupDistPromise = null;
+    let ocupSol = null;
+    let ocupSolPromise = null;
     let ocupCorModo = 'padrao';
+    let fossasModo = 'esgoto';
+    const ocupTiles = new Map(); // chave -> array de feições | Promise
 
-    function tagOcupIndex() {
-        if (!layers.ocupacoes || layers.ocupacoes.__indexed) return;
-        let i = 0;
-        layers.ocupacoes.eachLayer(l => { if (l.feature) l.feature.__i = i++; });
-        layers.ocupacoes.__indexed = true;
+    function mercX(lon) { return (lon + 180) / 360; }
+    function mercY(lat) { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); }
+
+    async function loadOcupPontos() {
+        if (ocupPts) return ocupPts;
+        const d = await fetch(`dados/web/ocup_pontos.json?v=${DATA_VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+        const n = d.n, mx = new Float64Array(n), my = new Float64Array(n), lon = new Float64Array(n), lat = new Float64Array(n);
+        let minLon = 999, minLat = 999, maxLon = -999, maxLat = -999;
+        for (let i = 0; i < n; i++) {
+            const qx = d.xy[2 * i], qy = d.xy[2 * i + 1];
+            if (qx < 0) { lon[i] = NaN; lat[i] = NaN; mx[i] = NaN; my[i] = NaN; continue; }
+            lon[i] = d.x0 + qx / d.escala; lat[i] = d.y0 + qy / d.escala;
+            mx[i] = mercX(lon[i]); my[i] = mercY(lat[i]);
+            if (lon[i] < minLon) minLon = lon[i]; if (lon[i] > maxLon) maxLon = lon[i];
+            if (lat[i] < minLat) minLat = lat[i]; if (lat[i] > maxLat) maxLat = lat[i];
+        }
+        ocupPts = { n, mx, my, lon, lat, tile: d.tile, bounds: L.latLngBounds([minLat, minLon], [maxLat, maxLon]) };
+        return ocupPts;
     }
 
     function loadOcupDist() {
         if (!ocupDistPromise) {
-            ocupDistPromise = fetch(`dados/OCUPACOES_DIST_REDE.json?v=${DATA_VERSION}`)
-                .then(r => r.ok ? r.json() : null)
-                .then(d => {
-                    const n = rawLayerData.ocupacoes && rawLayerData.ocupacoes.features.length;
-                    if (d && n && d.n === n) { ocupDist = d; tagOcupIndex(); }
-                    else if (d) console.warn('OCUPACOES_DIST_REDE.json não corresponde ao arquivo de ocupações; refaça o cálculo.');
+            ocupDistPromise = Promise.all([loadOcupPontos(), fetch(`dados/OCUPACOES_DIST_REDE.json?v=${DATA_VERSION}`).then(r => r.ok ? r.json() : null)])
+                .then(([pts, d]) => {
+                    if (d && d.n === pts.n) ocupDist = d;
+                    else if (d) console.warn('OCUPACOES_DIST_REDE.json não corresponde às ocupações; refaça o cálculo.');
                     return ocupDist;
-                })
-                .catch(() => null);
+                }).catch(() => null);
         }
         return ocupDistPromise;
     }
 
-    function ocupDistValue(feature, tipo) {
-        if (!ocupDist || !feature || feature.__i === undefined) return null;
-        return ocupDist[tipo][feature.__i];
+    function loadOcupSolucoes() {
+        if (!ocupSolPromise) {
+            ocupSolPromise = Promise.all([loadOcupPontos(), fetch(`dados/web/ocup_solucoes.json?v=${DATA_VERSION}`).then(r => r.ok ? r.json() : null)])
+                .then(([pts, d]) => { if (d && d.n === pts.n) ocupSol = d; return ocupSol; }).catch(() => null);
+        }
+        return ocupSolPromise;
     }
 
-    function ocupDistRows(l) {
-        const f = l && l.feature;
-        const a = ocupDistValue(f, 'agua'), e = ocupDistValue(f, 'esgoto');
-        if (a === null) return '';
+    function tileKey(lon, lat) {
+        const t = ocupPts.tile;
+        return `${Math.floor(lon / t)}_${Math.floor(lat / t)}`;
+    }
+
+    function loadTile(key) {
+        if (ocupTiles.has(key)) return ocupTiles.get(key);
+        const pr = fetch(`dados/web/ocup_tiles/${key}.json?v=${DATA_VERSION}`)
+            .then(r => r.ok ? r.json() : [])
+            .then(arr => { ocupTiles.set(key, arr); return arr; })
+            .catch(() => { ocupTiles.set(key, []); return []; });
+        ocupTiles.set(key, pr);
+        return pr;
+    }
+
+    function ocupColor(i, modo) {
+        if (modo === 'agua' || modo === 'esgoto') {
+            if (!ocupDist) return '#ff6600';
+            const d = ocupDist[modo][i];
+            return (OCUP_DIST_CLASSES.find(c => d <= c.max) || OCUP_DIST_CLASSES[3]).color;
+        }
+        return '#ff6600';
+    }
+
+    // Camada genérica em canvas para os pontos das ocupações
+    const PontosCanvas = L.Layer.extend({
+        initialize(opts) { L.setOptions(this, opts); },
+        onAdd(map) {
+            this._map = map;
+            this._canvas = L.DomUtil.create('canvas', 'pontos-canvas');
+            this._canvas.style.position = 'absolute';
+            this._canvas.style.pointerEvents = 'none';
+            map.getPane(this.options.pane).appendChild(this._canvas);
+            map.on('moveend zoomend resize viewreset', this._reset, this);
+            map.on('zoomstart', this._hide, this);
+            this._reset();
+        },
+        onRemove(map) {
+            L.DomUtil.remove(this._canvas);
+            map.off('moveend zoomend resize viewreset', this._reset, this);
+            map.off('zoomstart', this._hide, this);
+        },
+        getBounds() { return ocupPts ? ocupPts.bounds : L.latLngBounds(DF_CENTER, DF_CENTER); },
+        redraw() { if (this._map) this._reset(); return this; },
+        _hide() { if (this._canvas) this._canvas.style.visibility = 'hidden'; },
+        _reset() {
+            if (!ocupPts || !this._map) return;
+            const map = this._map, size = map.getSize(), dpr = window.devicePixelRatio || 1, c = this._canvas;
+            c.width = size.x * dpr; c.height = size.y * dpr;
+            c.style.width = size.x + 'px'; c.style.height = size.y + 'px';
+            L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+            c.style.visibility = 'visible';
+            const ctx = c.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, size.x, size.y);
+            this.options.draw.call(this, ctx, size, map);
+        }
+    });
+
+    // Projeção rápida: pontos (Web Mercator 0..1) -> pixel do contêiner
+    function viewTransform(map) {
+        const scale = 256 * Math.pow(2, map.getZoom());
+        const origin = map.getPixelBounds().min;
+        return { scale, ox: origin.x, oy: origin.y };
+    }
+
+    function drawPontos(ctx, size, map, colorOf, raio) {
+        const { scale, ox, oy } = viewTransform(map);
+        const n = ocupPts.n, mx = ocupPts.mx, my = ocupPts.my;
+        const porCor = new Map();
+        for (let i = 0; i < n; i++) {
+            const x = mx[i] * scale - ox, y = my[i] * scale - oy;
+            if (!(x > -4 && y > -4 && x < size.x + 4 && y < size.y + 4)) continue;
+            const cor = colorOf(i);
+            if (!cor) continue;
+            let arr = porCor.get(cor);
+            if (!arr) { arr = []; porCor.set(cor, arr); }
+            arr.push(x, y);
+        }
+        const d = raio * 2;
+        porCor.forEach((arr, cor) => {
+            ctx.fillStyle = cor;
+            for (let k = 0; k < arr.length; k += 2) ctx.fillRect(arr[k] - raio, arr[k + 1] - raio, d, d);
+        });
+    }
+
+    function raioPorZoom(z) { return z <= 10 ? 0.75 : z <= 11 ? 1 : z <= 12 ? 1.5 : z <= 13 ? 2 : 2.5; }
+
+    function tilesVisiveis(map) {
+        const b = map.getBounds(), t = ocupPts.tile, keys = [];
+        for (let tx = Math.floor(b.getWest() / t); tx <= Math.floor(b.getEast() / t); tx++)
+            for (let ty = Math.floor(b.getSouth() / t); ty <= Math.floor(b.getNorth() / t); ty++) keys.push(`${tx}_${ty}`);
+        return keys;
+    }
+
+    function drawOcupacoes(ctx, size, map) {
+        const z = map.getZoom();
+        if (z < OCUP_DETAIL_ZOOM) {
+            drawPontos(ctx, size, map, i => ocupColor(i, ocupCorModo), raioPorZoom(z));
+            return;
+        }
+        const { scale, ox, oy } = viewTransform(map);
+        const pendentes = [];
+        tilesVisiveis(map).forEach(key => {
+            const t = ocupTiles.get(key);
+            if (!t) { pendentes.push(loadTile(key)); return; }
+            if (t instanceof Promise) { pendentes.push(t); return; }
+            t.forEach(f => {
+                const cor = ocupColor(f[0], ocupCorModo);
+                ctx.beginPath();
+                f[4].forEach(poly => poly.forEach(ring => {
+                    ring.forEach((p, k) => {
+                        const x = mercX(p[0]) * scale - ox, y = mercY(p[1]) * scale - oy;
+                        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    });
+                    ctx.closePath();
+                }));
+                ctx.fillStyle = cor; ctx.globalAlpha = 0.8; ctx.fill('evenodd');
+                ctx.globalAlpha = 1; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 0.7; ctx.stroke();
+            });
+        });
+        if (pendentes.length) Promise.all(pendentes).then(() => { if (this._map) this.redraw(); });
+    }
+
+    function pontoMaisProximo(map, containerPoint, maxPx) {
+        const { scale, ox, oy } = viewTransform(map);
+        let best = -1, bd = maxPx * maxPx;
+        for (let i = 0; i < ocupPts.n; i++) {
+            const dx = ocupPts.mx[i] * scale - ox - containerPoint.x, dy = ocupPts.my[i] * scale - oy - containerPoint.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bd) { bd = d2; best = i; }
+        }
+        return best;
+    }
+
+    function pipRing(x, y, ring) {
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+    }
+
+    async function featureOcupacao(i) {
+        const arr = await loadTile(tileKey(ocupPts.lon[i], ocupPts.lat[i]));
+        return arr.find(f => f[0] === i) || null;
+    }
+
+    function ocupPopupHtml(f, i) {
+        const end = escapeHtml((f && f[1]) || 'S/N');
+        const setor = escapeHtml((f && f[2]) || 'Zona Rural');
+        const ra = (f && f[3]) ? escapeHtml(raDisplayByCira[f[3]] || f[3]) : 'N/D';
+        const dist = ocupDist ? `
+            <div class="gis-prop-row"><span class="gis-prop-label">Rede de água mais próxima:</span><span class="gis-prop-value">${fmtDist(ocupDist.agua[i])}</span></div>
+            <div class="gis-prop-row"><span class="gis-prop-label">Rede de esgoto mais próxima:</span><span class="gis-prop-value">${fmtDist(ocupDist.esgoto[i])}</span></div>` : '';
         return `
-            <div class="gis-prop-row"><span class="gis-prop-label">Rede de água mais próxima:</span><span class="gis-prop-value">${fmtDist(a)}</span></div>
-            <div class="gis-prop-row"><span class="gis-prop-label">Rede de esgoto mais próxima:</span><span class="gis-prop-value">${fmtDist(e)}</span></div>`;
+            <div class="gis-popup">
+                <div class="gis-popup-header" style="background: #ff6600;">
+                    <i class="fa-solid fa-house-chimney-window"></i>
+                    <div><h3>${setor}</h3><span class="gis-popup-header-sub">Ocupação Identificada</span></div>
+                </div>
+                <div class="gis-popup-body">
+                    <div class="gis-prop-row"><span class="gis-prop-label">Endereço:</span><span class="gis-prop-value">${end}</span></div>
+                    <div class="gis-prop-row"><span class="gis-prop-label">Setor:</span><span class="gis-prop-value">${setor}</span></div>
+                    <div class="gis-prop-row"><span class="gis-prop-label">RA:</span><span class="gis-prop-value">${ra}</span></div>
+                    ${dist}
+                </div>
+            </div>`;
     }
 
-    function ocupacoesStyle(feature) {
-        if (ocupCorModo === 'padrao' || !ocupDist) return layerStyles.ocupacoes;
-        const d = ocupDistValue(feature, ocupCorModo);
-        const cls = OCUP_DIST_CLASSES.find(c => d <= c.max) || OCUP_DIST_CLASSES[OCUP_DIST_CLASSES.length - 1];
-        return Object.assign({}, layerStyles.ocupacoes, { fillColor: cls.color, color: cls.color, fillOpacity: 0.9 });
+    async function hitOcupacoes(e) {
+        if (!ocupPts) return false;
+        const map = this._map;
+        let i = -1;
+        if (map.getZoom() >= OCUP_DETAIL_ZOOM) {
+            const t = ocupTiles.get(tileKey(e.latlng.lng, e.latlng.lat));
+            if (Array.isArray(t)) {
+                const f = t.find(ft => ft[4].some(poly => pipRing(e.latlng.lng, e.latlng.lat, poly[0])));
+                if (f) i = f[0];
+            }
+        }
+        if (i < 0) i = pontoMaisProximo(map, e.containerPoint, map.getZoom() >= OCUP_DETAIL_ZOOM ? 4 : 6);
+        if (i < 0) return false;
+        const pos = L.latLng(ocupPts.lat[i], ocupPts.lon[i]);
+        const popup = L.popup({ maxWidth: 320 }).setLatLng(pos).setContent('<div class="gis-popup-note" style="padding:.6rem">Carregando...</div>').openOn(map);
+        featureOcupacao(i).then(f => popup.setContent(ocupPopupHtml(f, i)));
+        return true;
+    }
+
+    async function loadOcupacoesLayer() {
+        try {
+            await loadOcupPontos();
+            const layer = new PontosCanvas({ pane: 'paneOcupacoes', draw: drawOcupacoes });
+            layer.hitTest = hitOcupacoes;
+            layers.ocupacoes = layer;
+            const chk = document.getElementById('chk-ocupacoes');
+            if (!chk || chk.checked) layer.addTo(map);
+            updateLegend();
+            return layer;
+        } catch (err) {
+            console.error('Erro ao carregar as ocupações:', err);
+        }
     }
 
     const selOcupCor = document.getElementById('sel-ocup-cor');
@@ -1012,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await loadOcupDist();
             setRowLoading('ocupacoes', false);
         }
-        if (layers.ocupacoes) layers.ocupacoes.setStyle(ocupacoesStyle);
+        if (layers.ocupacoes) layers.ocupacoes.redraw();
         updateLegend();
     });
 
@@ -1027,6 +1215,65 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="legend-ramp">
                 <div class="legend-ramp-title">Distância até a rede de ${ocupCorModo === 'agua' ? 'água' : 'esgoto'} (CAESB)</div>
                 ${OCUP_DIST_CLASSES.map(c => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${c.color}"></span>${c.label}</div>`).join('')}
+            </div>`;
+    }
+
+    // ---- Fossas e destino do lixo (estimativa por setor censitário) ----
+    async function loadFossasLayer() {
+        await loadOcupSolucoes();
+        if (!ocupSol) { console.error('dados/web/ocup_solucoes.json não encontrado'); return null; }
+        const layer = new PontosCanvas({
+            pane: 'paneFossas',
+            draw(ctx, size, map) {
+                const cfg = SOLUCOES[fossasModo];
+                const cores = {}; cfg.classes.forEach(c => { cores[c.cod] = c.color; });
+                const arr = ocupSol[fossasModo];
+                // No modo esgoto, a rede geral fica de fora para destacar as fossas
+                drawPontos(ctx, size, map, i => (fossasModo === 'esgoto' && arr[i] === 1) ? null : cores[arr[i]], raioPorZoom(map.getZoom()));
+            }
+        });
+        layer.hitTest = function (e) {
+            const i = pontoMaisProximo(this._map, e.containerPoint, 6);
+            if (i < 0) return false;
+            const codEsg = ocupSol.esgoto[i], codLixo = ocupSol.lixo[i];
+            if (!codEsg && !codLixo) return false;
+            const nome = (cfg, cod) => (cfg.classes.find(c => c.cod === cod) || { label: 'Sem estimativa' }).label;
+            L.popup({ maxWidth: 320 }).setLatLng([ocupPts.lat[i], ocupPts.lon[i]]).setContent(`
+                <div class="gis-popup">
+                    <div class="gis-popup-header" style="background:#2563eb;">
+                        <i class="fa-solid fa-toilet"></i>
+                        <div><h3>Lote mapeado</h3><span class="gis-popup-header-sub">Estimativa • IBGE, Censo 2022</span></div>
+                    </div>
+                    <div class="gis-popup-body">
+                        <div class="gis-prop-row${fossasModo === 'esgoto' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Esgoto:</span><span class="gis-prop-value">${nome(SOLUCOES.esgoto, codEsg)}</span></div>
+                        <div class="gis-prop-row${fossasModo === 'lixo' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Lixo:</span><span class="gis-prop-value">${nome(SOLUCOES.lixo, codLixo)}</span></div>
+                        <div class="gis-popup-note">Estimativa ilustrativa: a proporção de cada tipo no setor censitário (Censo 2022) foi distribuída por sorteio entre os lotes mapeados do setor. Não indica a situação real deste lote.</div>
+                    </div>
+                </div>`).openOn(this._map);
+            return true;
+        };
+        layers.fossas = layer;
+        return layer;
+    }
+
+    const selFossas = document.getElementById('sel-fossas-modo');
+    if (selFossas) selFossas.addEventListener('change', (e) => {
+        fossasModo = e.target.value;
+        if (layers.fossas) layers.fossas.redraw();
+        updateLegend();
+    });
+
+    function fossasLegendHtml() {
+        const cfg = SOLUCOES[fossasModo];
+        const classes = fossasModo === 'esgoto' ? cfg.classes.filter(c => c.cod !== 1) : cfg.classes;
+        return `
+            <div class="legend-clean-item legend-block">
+                <span class="layer-symbol symbol-fossas"></span>
+                <span>${getLayerTitle('fossas')}</span>
+            </div>
+            <div class="legend-ramp">
+                <div class="legend-ramp-title">${cfg.titulo} — 1 ponto = 1 lote mapeado</div>
+                ${classes.map(c => `<div class="legend-ramp-row"><span class="legend-swatch legend-swatch-round" style="background:${c.color}"></span>${c.label}</div>`).join('')}
             </div>`;
     }
 
@@ -1195,6 +1442,143 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>`;
     }
 
+
+    // -------------------------------------------------------------------------
+    // 6f. ÁREAS PRIORITÁRIAS (índice de vulnerabilidade)
+    // -------------------------------------------------------------------------
+    const modalPrioridades = document.getElementById('modal-prioridades');
+    let prioridadesAba = 'setores';
+    let destaqueLayer = null;
+
+    function destacar(geojsonFeature) {
+        if (destaqueLayer) map.removeLayer(destaqueLayer);
+        destaqueLayer = L.geoJSON(geojsonFeature, { pane: 'paneTools', interactive: false,
+            style: { color: '#facc15', weight: 4, opacity: 1, fill: false, dashArray: null } }).addTo(map);
+        map.fitBounds(destaqueLayer.getBounds(), { padding: [60, 60], maxZoom: 15 });
+        setTimeout(() => { if (destaqueLayer) { map.removeLayer(destaqueLayer); destaqueLayer = null; } }, 9000);
+    }
+
+    function barra(v, cor) {
+        const w = v === null || v === undefined ? 0 : Math.max(1, Math.min(100, v));
+        return `<div class="prio-bar"><div style="width:${w}%;background:${cor}"></div></div>`;
+    }
+
+    function renderPrioridades() {
+        const box = document.getElementById('prioridades-lista');
+        if (!box) return;
+        document.querySelectorAll('.prio-tab').forEach(b => b.classList.toggle('active', b.dataset.aba === prioridadesAba));
+        let itens = [];
+        if (prioridadesAba === 'setores' && saneamentoParts.setores) {
+            saneamentoParts.setores.eachLayer(l => {
+                const p = l.feature.properties;
+                if (p.ivs === null || p.ivs === undefined || !p.dom || p.dom < 20) return;
+                itens.push({ l, titulo: `Setor ${p.cd_setor}`, sub: p.ra_nome, p, ivs: p.ivs, dom: p.dom,
+                             agua: p.p_s_agua, esg: p.p_esg_inad, lixo: p.p_s_lixo, renda: p.renda_med });
+            });
+        } else if (saneamentoParts.areasRA) {
+            saneamentoParts.areasRA.eachLayer(l => {
+                const p = l.feature.properties;
+                if (p.ra_ivs === null || p.ra_ivs === undefined) return;
+                itens.push({ l, titulo: p.ra_nome, sub: `Área rural • ${fmtInt(p.area_ha)} ha`, p, ivs: p.ra_ivs, dom: p.ra_dom,
+                             agua: p.ra_p_agua, esg: p.ra_p_esgin, lixo: p.ra_p_lixo, renda: p.ra_renda });
+            });
+        }
+        itens.sort((a, b) => b.ivs - a.ivs);
+        const top = itens.slice(0, prioridadesAba === 'setores' ? 20 : 30);
+        box.innerHTML = top.map((it, k) => `
+            <div class="prio-card" data-k="${k}" title="Clique para ver no mapa">
+                <div class="prio-rank" style="background:${saneamentoColor(it.ivs)}">${k + 1}</div>
+                <div class="prio-main">
+                    <div class="prio-title">${escapeHtml(it.titulo)}</div>
+                    <div class="prio-sub">${escapeHtml(it.sub || '')} • ${fmtInt(it.dom)} domicílios • renda média ${fmtReais(it.renda)}</div>
+                    <div class="prio-grid">
+                        <span>Sem rede de água</span>${barra(it.agua, '#0055ff')}<b>${fmtPct(it.agua)}</b>
+                        <span>Esgoto inadequado</span>${barra(it.esg, '#7c3aed')}<b>${fmtPct(it.esg)}</b>
+                        <span>Sem coleta de lixo</span>${barra(it.lixo, '#ea580c')}<b>${fmtPct(it.lixo)}</b>
+                    </div>
+                </div>
+                <div class="prio-ivs"><span>${fmtInd(it.ivs, { indice: true })}</span><small>índice</small></div>
+            </div>`).join('') || '<p class="catalog-intro">Sem dados.</p>';
+        box.querySelectorAll('.prio-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const it = top[Number(card.dataset.k)];
+                modalPrioridades.classList.remove('active');
+                const chk = document.getElementById('chk-saneamento-ra');
+                if (chk && !chk.checked) { chk.checked = true; chk.dispatchEvent(new Event('change')); }
+                // setores só aparecem (e abrem popup) no modo "Por setor"
+                const nivel = prioridadesAba === 'setores' ? 'setor' : 'ra';
+                if (saneamentoState.nivel !== nivel) {
+                    saneamentoState.nivel = nivel;
+                    const radio = document.querySelector(`input[name="saneamento-nivel"][value="${nivel}"]`);
+                    if (radio) radio.checked = true;
+                    refreshSaneamento();
+                }
+                destacar(it.l.feature);
+                setTimeout(() => it.l.fire('click', { latlng: it.l.getBounds().getCenter() }, true), 700);
+            });
+        });
+    }
+
+    const btnPrioridades = document.getElementById('btn-open-prioridades');
+    if (btnPrioridades && modalPrioridades) {
+        btnPrioridades.addEventListener('click', async () => {
+            modalPrioridades.classList.add('active');
+            const box = document.getElementById('prioridades-lista');
+            if (box && !saneamentoParts.setores) box.innerHTML = '<p class="catalog-intro">Carregando dados do Censo 2022...</p>';
+            await ensureLayerLoaded('saneamento_ra');
+            renderPrioridades();
+        });
+        document.getElementById('btn-close-prioridades').addEventListener('click', () => modalPrioridades.classList.remove('active'));
+        document.querySelectorAll('.prio-tab').forEach(b => b.addEventListener('click', () => { prioridadesAba = b.dataset.aba; renderPrioridades(); }));
+    }
+
+    // Esc fecha qualquer janela aberta
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+        if (isMeasuring) { isMeasuring = false; map.getContainer().style.cursor = ''; }
+    });
+
+
+    // -------------------------------------------------------------------------
+    // 6g. AVISOS: carregamento e "aproxime para ver os lotes"
+    // -------------------------------------------------------------------------
+    const mapContainerEl = document.querySelector('.map-container') || document.body;
+    const toast = document.createElement('div');
+    toast.className = 'loading-toast';
+    toast.innerHTML = '<span class="spin"></span><span>Carregando camadas...</span>';
+    mapContainerEl.appendChild(toast);
+    let carregando = 0;
+    const _fetch = window.fetch.bind(window);
+    window.fetch = (...args) => {
+        const url = String(args[0] && args[0].url ? args[0].url : args[0]);
+        const conta = /dados\//.test(url) && !/method/i.test(JSON.stringify(args[1] || {}));
+        if (conta) { carregando++; toast.classList.remove('oculto'); }
+        return _fetch(...args).finally(() => {
+            if (conta && --carregando <= 0) { carregando = 0; toast.classList.add('oculto'); }
+        });
+    };
+
+    const zoomHint = document.createElement('div');
+    zoomHint.className = 'zoom-hint oculto';
+    zoomHint.textContent = 'Aproxime o mapa para ver o contorno de cada lote';
+    mapContainerEl.appendChild(zoomHint);
+    function atualizarZoomHint() {
+        const ver = layers.ocupacoes && map.hasLayer(layers.ocupacoes) && map.getZoom() >= 13 && map.getZoom() < OCUP_DETAIL_ZOOM;
+        zoomHint.classList.toggle('oculto', !ver);
+    }
+    map.on('zoomend', atualizarZoomHint);
+
+
+    // Mostra as opções extras (menus) só quando a camada está ligada
+    document.querySelectorAll('.layer-control-row.has-sub').forEach(row => {
+        const chk = row.querySelector('input[type="checkbox"]');
+        if (!chk) return;
+        const sync = () => row.classList.toggle('ativa', chk.checked);
+        chk.addEventListener('change', sync);
+        sync();
+    });
+
     restoreLayerOrder();
     setupLayerDragAndDrop();
     applyLayerOrder();
@@ -1243,25 +1627,52 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_agua_full: 'chk-rede-agua-full',
         rede_esgoto_full: 'chk-rede-esgoto-full',
         saneamento_ra: 'chk-saneamento-ra',
-        pocos: 'chk-pocos'
+        pocos: 'chk-pocos',
+        fossas: 'chk-fossas',
+        papa_entulho: 'chk-papa-entulho'
     };
 
     // Camadas que só são baixadas quando o usuário liga (ou dá zoom)
     const LAZY_LOADERS = {
-        rede_agua_full: () => loadLayer('rede_agua_full', 'dados/REDE_AGUA.geojson', {
+        rede_agua_full: () => loadLayer('rede_agua_full', 'dados/web/rede_agua.json', {
             pane: 'paneAguaFull',
             renderer: canvasAguaFull,
             style: layerStyles.rede_agua_full,
             defaultOn: false
         }),
-        rede_esgoto_full: () => loadLayer('rede_esgoto_full', 'dados/REDE_ESGOTO.geojson', {
+        rede_esgoto_full: () => loadLayer('rede_esgoto_full', 'dados/web/rede_esgoto.json', {
             pane: 'paneEsgotoFull',
             renderer: canvasEsgotoFull,
             style: layerStyles.rede_esgoto_full,
             defaultOn: false
         }),
         saneamento_ra: () => loadSaneamentoLayer(),
-        pocos: () => loadPocosLayer()
+        pocos: () => loadPocosLayer(),
+        fossas: () => loadFossasLayer(),
+        papa_entulho: () => loadLayer('papa_entulho', 'dados/PAPA_ENTULHOS_SLU.geojson', {
+            pane: 'panePapaEntulho',
+            defaultOn: false,
+            pointToLayer: (f, latlng) => L.marker(latlng, {
+                pane: 'panePapaEntulho',
+                icon: L.divIcon({ className: 'papa-icon', html: '<i class="fa-solid fa-dumpster"></i>', iconSize: [24, 24], iconAnchor: [12, 12] })
+            }),
+            onEachFeature: (f, layer) => {
+                const p = f.properties || {};
+                layer.bindPopup(`
+                    <div class="gis-popup">
+                        <div class="gis-popup-header" style="background:#15803d;">
+                            <i class="fa-solid fa-dumpster"></i>
+                            <div><h3>Papa-Entulho nº ${escapeHtml(p.numero)}</h3><span class="gis-popup-header-sub">${escapeHtml(p.regiao)} • SLU/DF</span></div>
+                        </div>
+                        <div class="gis-popup-body">
+                            <div class="gis-prop-row"><span class="gis-prop-label">Endereço:</span><span class="gis-prop-value">${escapeHtml(p.endereco)}</span></div>
+                            <div class="gis-prop-row"><span class="gis-prop-label">Funcionamento:</span><span class="gis-prop-value">${escapeHtml(p.horario)}</span></div>
+                            <div class="gis-prop-row"><span class="gis-prop-label">Limite:</span><span class="gis-prop-value">${escapeHtml(p.limite)}</span></div>
+                            <div class="gis-popup-note">Recebe entulho de obra, móveis velhos, poda, recicláveis e óleo de cozinha. Não recebe lixo orgânico, eletrônicos nem resíduos de saúde.</div>
+                        </div>
+                    </div>`);
+            }
+        })
     };
     const lazyLoading = {};
     function ensureLayerLoaded(key) {
@@ -1359,7 +1770,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const html = getPanelOrder()
             .filter(key => layers[key] && map.hasLayer(layers[key]))
-            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : `
+            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'fossas' ? fossasLegendHtml() : `
                 <div class="legend-clean-item">
                     <span class="layer-symbol ${LAYER_INFO[key].symbol}"></span>
                     <span>${getLayerTitle(key)}</span>
@@ -1376,7 +1787,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const catalogList = document.getElementById('download-cards-list');
         const modalCatalogGrid = document.getElementById('modal-catalog-grid');
 
-        const cardsHtml = LAYER_ORDER.map(key => {
+        const cardsHtml = LAYER_ORDER.filter(key => !LAYER_INFO[key].semDownload).map(key => {
             const title = getLayerTitle(key);
             return `
             <div class="download-card">
@@ -1395,13 +1806,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modalCatalogGrid) modalCatalogGrid.innerHTML = cardsHtml;
 
         // Tamanho real de cada .zip, lido do servidor (nunca fica desatualizado)
-        LAYER_ORDER.forEach(async key => {
+        LAYER_ORDER.filter(key => !LAYER_INFO[key].semDownload).forEach(async key => {
             let label = 'SHP';
             try {
                 const resp = await fetch(getShapefileUrl(key), { method: 'HEAD', cache: 'no-store' });
                 const bytes = Number(resp.headers.get('Content-Length'));
                 if (!resp.ok) label = 'SHP · indisponível';
-                else if (bytes) label = `SHP · ${(bytes / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB`;
+                else if (bytes) label = bytes < 1048576 ? `SHP · ${Math.max(1, Math.round(bytes / 1024))} KB` : `SHP · ${(bytes / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB`;
             } catch (err) { /* mantém 'SHP' */ }
             document.querySelectorAll(`[data-size-for="${key}"]`).forEach(el => { el.textContent = label; });
         });
@@ -1825,7 +2236,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 15. IDENTIFICAÇÃO POR CLIQUE (respeita a ordem do painel)
     // -------------------------------------------------------------------------
     const CLICKABLE_LAYERS = new Set(['rede_agua_clip', 'rede_esgoto_clip', 'assentamentos', 'ocupacoes',
-                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos']);
+                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'fossas']);
 
     function findFeatureLayerAt(group, layerPoint) {
         const subs = group._layers;
@@ -1841,13 +2252,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    map.on('click', (e) => {
+    map.on('click', async (e) => {
         if (isMeasuring) return;
         // As RAs cobrem o DF inteiro: ficam por último, só quando nenhuma outra feição foi clicada
         const ordem = getPanelOrder().filter(k => k !== 'ra').concat('ra');
         for (const key of ordem) {
             const group = layers[key];
             if (!CLICKABLE_LAYERS.has(key) || !group || !map.hasLayer(group)) continue;
+            if (group.hitTest) {
+                if (await group.hitTest(e)) return;
+                continue;
+            }
             const hit = findFeatureLayerAt(group, e.layerPoint);
             if (hit) {
                 hit.fire('click', {
