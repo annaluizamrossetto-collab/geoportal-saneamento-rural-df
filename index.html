@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_35">
+    <link rel="stylesheet" href="css/style.css?v=20261130_36">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -279,6 +279,21 @@
                             <div class="row-actions">
                                 <button class="row-btn btn-zoom" data-zoom="assentamentos" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
                                 <button class="row-btn btn-dl" data-dl="assentamentos" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Possíveis ocupações não identificadas -->
+                        <div class="layer-control-row" data-layer="nao_identificadas">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-nao-ident">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Possíveis Ocupações Não Identificadas</span>
+                            <span class="layer-symbol symbol-naoident" title="Edificações fora dos lotes identificados"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="nao_identificadas" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="nao_identificadas" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
                             </div>
                         </div>
 
@@ -691,6 +706,9 @@
                 <h3>5. Soluções individuais</h3>
                 <p><b>Por setor e por RA (dado real):</b> a camada <i>Saneamento por RA</i> traz a proporção de domicílios com esgoto em fossa séptica (V00311), em fossa rudimentar (V00312), com lixo queimado na propriedade (V00399) e com água de poço profundo ou raso (V00112 + V00113), sobre os domicílios ocupados (V00001). Fossa séptica e poço aparecem em tons de azul (indicam o uso da solução, não um problema em si); fossa rudimentar e lixo queimado, em laranja.</p>
 
+                <h3>5b. Possíveis ocupações não identificadas</h3>
+                <p>Foram cruzadas as edificações do mapeamento oficial do DF (camada <i>Edificação</i> da SEDUH/IDE-DF, restituições aerofotogramétricas de 2016 e 2023) que ficam na Zona Rural com os lotes das <i>Ocupações Identificadas</i>. Cada edificação cujo centro não cai em nenhum lote (com tolerância de cerca de 3 m) entra na camada; as marcadas como destruídas ficam de fora. Edificações a até 40 m umas das outras formam um grupo, que tende a ser a mesma propriedade. Resultado: 2.035 edificações em 1.234 grupos, sobretudo em Vicente Pires, São Sebastião e Gama. Construções feitas depois de 2023 não aparecem, e parte dos pontos pode ser galpão ou anexo.</p>
+
                 <h3>6. Outras camadas</h3>
                 <ul>
                     <li><b>Redes de água e esgoto (CAESB):</b> a rede da zona rural é o recorte fornecido; a da zona urbana é a parte da rede completa fora da Zona Rural (divisão em trechos de até 20 m, grade de 5 m).</li>
@@ -717,6 +735,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_35"></script>
+    <script src="js/app.js?v=20261130_36"></script>
 </body>
 </html>

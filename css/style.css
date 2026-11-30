@@ -1825,3 +1825,5 @@ body[data-zona="urbana"] .zona-filtro button.ativo { background: #38bdf8; color:
 .pt-notas p { margin: 0.35rem 0 0; line-height: 1.45; }
 /* Demais popups no computador: altura limitada com rolagem interna */
 @media (min-width: 641px) { .gis-popup-body { max-height: min(60vh, 480px); overflow-y: auto; } }
+
+.symbol-naoident { width: 12px; height: 12px; border-radius: 50%; background: #be123c; border: 2px solid #ffffff; margin: 0 2px; }
