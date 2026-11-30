@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_17">
+    <link rel="stylesheet" href="css/style.css?v=20261130_19">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -106,9 +106,14 @@
                     <div class="panel-section">
                         <div class="panel-section-title panel-section-title-row">
                             <span>CAMADAS</span>
-                            <button class="order-reset-btn" id="btn-reset-order" title="Voltar à ordem original das camadas">
-                                <i class="fa-solid fa-rotate-left"></i> Ordem original
-                            </button>
+                            <div class="panel-title-btns">
+                                <button class="order-reset-btn" id="btn-toggle-all" title="Desligar todas as camadas do mapa">
+                                    <i class="fa-solid fa-eye-slash"></i> <span>Desligar todas</span>
+                                </button>
+                                <button class="order-reset-btn" id="btn-reset-order" title="Voltar à ordem original das camadas">
+                                    <i class="fa-solid fa-rotate-left"></i> Ordem original
+                                </button>
+                            </div>
                         </div>
                         <p class="order-hint"><i class="fa-solid fa-grip-vertical"></i> Arraste pela alça para mudar a ordem. A camada do topo fica por cima no mapa.</p>
 
@@ -312,14 +317,14 @@
                             </div>
                         </div>
 
-                        <!-- Saneamento Rural por RA (IBGE - Censo 2022) -->
+                        <!-- Saneamento por RA (IBGE - Censo 2022): zona rural e/ou urbana -->
                         <div class="layer-control-row has-sub" data-layer="saneamento_ra">
                             <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
                             <label class="switch-toggle">
                                 <input type="checkbox" id="chk-saneamento-ra">
                                 <span class="slider-round"></span>
                             </label>
-                            <span class="layer-title">Saneamento Rural por RA (Censo 2022)</span>
+                            <span class="layer-title">Saneamento por RA (Censo 2022)</span>
                             <span class="layer-symbol symbol-saneamento" title="Percentual de domicílios sem o serviço"></span>
                             <div class="row-actions">
                                 <button class="row-btn btn-zoom" data-zoom="saneamento_ra" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
@@ -335,6 +340,11 @@
                                     <option value="oc_esg">Ocupações a +100 m da rede de esgoto</option>
                                     <option value="ivs">Índice de vulnerabilidade (saneamento + renda)</option>
                                 </select>
+                                <div class="layer-sub-radios layer-sub-zonas">
+                                    <span class="layer-sub-label">Zona:</span>
+                                    <label><input type="checkbox" id="chk-san-rural" checked> Rural</label>
+                                    <label><input type="checkbox" id="chk-san-urbana"> Urbana</label>
+                                </div>
                                 <div class="layer-sub-radios">
                                     <label><input type="radio" name="saneamento-nivel" value="ra" checked> Por RA</label>
                                     <label><input type="radio" name="saneamento-nivel" value="setor"> Por setor</label>
@@ -461,7 +471,7 @@
                         <option value="assentamentos">Assentamentos Rurais</option>
                         <option value="rede_agua_clip">Rede de Água (Zona Rural - Clip)</option>
                         <option value="rede_esgoto_clip">Rede de Esgoto (Zona Rural - Clip)</option>
-                        <option value="saneamento_ra">Saneamento Rural por RA (Censo 2022)</option>
+                        <option value="saneamento_ra">Saneamento por RA (Censo 2022) — setores rurais</option>
                         <option value="pocos">Poços Cadastrados (SIAGAS)</option>
                     </select>
                     <input type="text" id="table-search-input" placeholder="Filtrar atributos..." class="table-search-input">
@@ -593,6 +603,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_17"></script>
+    <script src="js/app.js?v=20261130_19"></script>
 </body>
 </html>

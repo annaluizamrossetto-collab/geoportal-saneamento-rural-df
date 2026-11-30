@@ -32,7 +32,7 @@ python -m http.server 8080 --directory "C:\PIBIC\GEOPORTAL\webgis"
 | Assentamentos Rurais | Polígono amarelo ouro `#ffd700` | `dados/ASSENTAMENTOS_RURAIS.geojson` |
 | Ocupações Identificadas | Pontos laranja; lotes (polígonos) a partir do zoom 15 | `dados/web/ocup_pontos.json`, `dados/web/ocup_tiles/` |
 | Regiões Administrativas | Contorno cinza-escuro | `dados/web/ra.json` |
-| Saneamento Rural por RA (Censo 2022) | Coroplético por RA ou setor; área rural da RA tracejada | `dados/ZONA_RURAL_POR_RA.geojson`, `dados/SANEAMENTO_RURAL_RA_CENSO2022.geojson` |
+| Saneamento por RA (Censo 2022) | Coroplético por RA ou setor, zona rural e/ou urbana; área rural da RA tracejada, área urbana pontilhada | `dados/ZONA_RURAL_POR_RA.geojson`, `dados/SANEAMENTO_RURAL_RA_CENSO2022.geojson`, `dados/ZONA_URBANA_POR_RA.geojson`, `dados/web/saneamento_urbano.json` |
 
 O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda, o catálogo e os arquivos de download usam exatamente esse texto.
 
@@ -41,14 +41,14 @@ O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda
 ## Funcionalidades
 
 1. **Mapas de fundo:** Satélite (Esri World Imagery, padrão) e OpenStreetMap.
-2. **Painel de camadas:** ligar/desligar, zoom na camada e download.
+2. **Painel de camadas:** ligar/desligar, zoom na camada e download. O botão *Desligar todas* apaga o mapa de uma vez; clicando de novo (*Religar*) voltam as que estavam ligadas.
 3. **Ordem das camadas:** arraste a camada pela alça (⋮⋮). A camada do topo da lista fica por cima no mapa. A ordem fica salva no navegador; o botão *Ordem original* desfaz.
 4. **Legenda dinâmica:** mostra só as camadas visíveis, na mesma ordem do painel.
 5. **Consulta:** popups com atributos ao clicar; nome da RA ao passar o cursor e na barra inferior (com coordenadas e zoom).
 6. **Download em Shapefile:** cada camada baixa um `.zip` (`.shp`, `.shx`, `.dbf`, `.prj`, `.cpg`), WGS 84 (EPSG:4326), com o nome da camada. O catálogo mostra o tamanho real de cada arquivo.
 7. **Tabela de atributos:** filtro por texto e exportação para CSV.
 8. **Medição:** distâncias (m/km) e áreas (ha/m²).
-9. **Saneamento Rural por RA (IBGE, Censo 2022):** indicadores de domicílios sem rede de água, sem rede de esgoto, com esgotamento inadequado e sem coleta de lixo, por RA (área rural da RA = RA ∩ Zona Rural do PDOT) ou por setor censitário. Tabela resumo em `dados/SANEAMENTO_RURAL_POR_RA_CENSO2022.csv`.
+9. **Saneamento por RA (IBGE, Censo 2022):** indicadores de domicílios sem rede de água, sem rede de esgoto, com esgotamento inadequado e sem coleta de lixo, por RA ou por setor censitário. Caixas *Rural* e *Urbana* ligam cada zona (área rural da RA = RA ∩ Zona Rural do PDOT; área urbana = o resto da RA). O popup compara com a outra zona da mesma RA. O índice de vulnerabilidade usa a mesma escala de renda nas duas zonas. Tabela resumo em `dados/SANEAMENTO_RURAL_POR_RA_CENSO2022.csv`.
 10. **Distância até a rede:** as Ocupações podem ser coloridas pela distância em linha reta do centro de cada lote até o trecho mais próximo da rede da CAESB (zona rural ou urbana): até 100 m (verde), 100–500 m (amarelo), 500 m–1 km (lilás), mais de 1 km (vinho). Ao escolher esse modo, as redes rural e urbana do tipo escolhido são ligadas no mapa. O popup mostra as distâncias. Os Assentamentos mostram a distância até as redes e os indicadores do setor censitário.
 11. **Ranking das RAs:** gráfico com o indicador escolhido na área rural e na área urbana de cada RA (botão *Ranking* na camada de saneamento).
 12. **Poços cadastrados (SIAGAS/SGB):** 1.187 poços do DF, coloridos pelo uso da água ou pela qualidade (cor e turbidez frente ao VMP da Portaria GM/MS nº 888/2021); popup com profundidade, níveis, vazão específica e análises. Gerado por `UTILITÁRIOS\censo2022\pocos_siagas.py` a partir de `DADOS (geojson)\SIAGAS_pocos_DF.csv`.
