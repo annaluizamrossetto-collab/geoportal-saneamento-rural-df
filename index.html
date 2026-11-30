@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_16">
+    <link rel="stylesheet" href="css/style.css?v=20261130_17">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -200,6 +200,21 @@
                             </div>
                         </div>
 
+                        <!-- Rede de Água Zona Urbana (carrega só quando ligada) -->
+                        <div class="layer-control-row" data-layer="rede_agua_full">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-rede-agua-full">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Rede de Água Zona Urbana</span>
+                            <span class="layer-symbol symbol-agua-full" title="Linha azul-clara"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="rede_agua_full" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="rede_agua_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
                         <!-- 3. Rede de Esgoto Zona Rural -->
                         <div class="layer-control-row" data-layer="rede_esgoto_clip">
                             <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -215,6 +230,20 @@
                             </div>
                         </div>
 
+                        <!-- Rede de Esgoto Zona Urbana (carrega só quando ligada) -->
+                        <div class="layer-control-row" data-layer="rede_esgoto_full">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-rede-esgoto-full">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Rede de Esgoto Zona Urbana</span>
+                            <span class="layer-symbol symbol-esgoto-full" title="Linha verde-clara"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="rede_esgoto_full" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="rede_esgoto_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
                         <!-- 4. Zona Rural (Apenas Hachuras Diagonais) -->
                         <div class="layer-control-row" data-layer="zona_rural">
                             <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -264,6 +293,7 @@
                                     <option value="agua">Cor pela distância até a rede de água</option>
                                     <option value="esgoto">Cor pela distância até a rede de esgoto</option>
                                 </select>
+                                <p class="layer-sub-help" id="ocup-dist-help" hidden>Distância em linha reta do <b>centro de cada lote</b> até o cano mais próximo da CAESB (zona rural ou urbana). As redes correspondentes foram ligadas no mapa para conferência. Lotes grandes podem ficar com o centro longe da rede mesmo com a frente do lote encostada nela.</p>
                             </div>
                         </div>
 
@@ -314,36 +344,6 @@
                             </div>
                         </div>
 
-                        <!-- Malha completa do DF (carrega só quando ligada) -->
-                        <!-- Rede Água Completa -->
-                        <div class="layer-control-row" data-layer="rede_agua_full">
-                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
-                            <label class="switch-toggle">
-                                <input type="checkbox" id="chk-rede-agua-full">
-                                <span class="slider-round"></span>
-                            </label>
-                            <span class="layer-title">Rede Água Completa</span>
-                            <span class="layer-symbol symbol-agua-full" title="Linha azul fina"></span>
-                            <div class="row-actions">
-                                <button class="row-btn btn-zoom" data-zoom="rede_agua_full" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
-                                <button class="row-btn btn-dl" data-dl="rede_agua_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                        </div>
-
-                        <!-- Rede Esgoto Completa -->
-                        <div class="layer-control-row" data-layer="rede_esgoto_full">
-                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
-                            <label class="switch-toggle">
-                                <input type="checkbox" id="chk-rede-esgoto-full">
-                                <span class="slider-round"></span>
-                            </label>
-                            <span class="layer-title">Rede Esgoto Completa</span>
-                            <span class="layer-symbol symbol-esgoto-full" title="Linha verde fina"></span>
-                            <div class="row-actions">
-                                <button class="row-btn btn-zoom" data-zoom="rede_esgoto_full" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
-                                <button class="row-btn btn-dl" data-dl="rede_esgoto_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                        </div>
                         </div>
                     </div>
                 </div>
@@ -593,6 +593,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_16"></script>
+    <script src="js/app.js?v=20261130_17"></script>
 </body>
 </html>

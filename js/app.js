@@ -248,27 +248,27 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_agua_clip: {
             pane: 'paneAgua',
             color: '#0055ff',
-            weight: 0.8,
-            opacity: 0.95
+            weight: 1.6,
+            opacity: 1
         },
-        rede_agua_full: {
+        rede_agua_full: {          // zona urbana
             pane: 'paneAguaFull',
-            color: '#0055ff',
-            weight: 0.4,
-            opacity: 0.65
+            color: '#38bdf8',
+            weight: 1.4,
+            opacity: 0.95
         },
         // 3. Rede de Esgoto: Linha verde bem fina e delicada (#00cc44)
         rede_esgoto_clip: {
             pane: 'paneEsgoto',
             color: '#00cc44',
-            weight: 0.8,
-            opacity: 0.95
+            weight: 1.6,
+            opacity: 1
         },
-        rede_esgoto_full: {
+        rede_esgoto_full: {        // zona urbana
             pane: 'paneEsgotoFull',
-            color: '#00cc44',
-            weight: 0.4,
-            opacity: 0.65
+            color: '#a3e635',
+            weight: 1.4,
+            opacity: 0.95
         },
         // 4. Zona Rural Merge: APENAS Hachuras diagonais (sem linhas de limite tracejadas)
         zona_rural: {
@@ -314,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130e';
+    const DATA_VERSION = '20261130f';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -326,20 +326,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // GERAR_SHAPEFILES.bat (com o mesmo nome em UTILITÁRIOS\gerar_shapefiles.py).
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
-        'limite_df', 'papa_entulho', 'pocos', 'fossas', 'rede_agua_clip', 'rede_esgoto_clip', 'zona_rural', 'assentamentos',
-        'ocupacoes', 'ra', 'saneamento_ra', 'rede_agua_full', 'rede_esgoto_full'
+        'limite_df', 'papa_entulho', 'pocos', 'fossas', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
+        'zona_rural', 'assentamentos', 'ocupacoes', 'ra', 'saneamento_ra'
     ];
 
     const LAYER_INFO = {
         limite_df:        { symbol: 'symbol-limite',        desc: 'Contorno perimetral oficial do DF.' },
-        rede_agua_clip:   { symbol: 'symbol-agua',          desc: 'Rede de água recortada pela zona rural (CAESB).' },
-        rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto recortada pela zona rural (CAESB).' },
+        rede_agua_clip:   { symbol: 'symbol-agua',          desc: 'Rede de água da CAESB dentro da Zona Rural (PDOT).' },
+        rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto da CAESB dentro da Zona Rural (PDOT).' },
         zona_rural:       { symbol: 'symbol-hatch',         desc: 'Macrozona rural do DF (PDOT).' },
         assentamentos:    { symbol: 'symbol-assentamentos', desc: 'Parcelas e lotes de assentamentos (INCRA).' },
         ocupacoes:        { symbol: 'symbol-ocupacoes',     desc: 'Base completa de ocupações mapeadas no DF.' },
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
-        rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Malha completa de água do DF (CAESB).' },
-        rede_esgoto_full: { symbol: 'symbol-esgoto-full',   desc: 'Malha completa de esgoto do DF (CAESB).' },
+        rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Rede de água da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
+        rede_esgoto_full: { symbol: 'symbol-esgoto-full',   desc: 'Rede de esgoto da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
         papa_entulho:     { symbol: 'symbol-papa', desc: 'Os 28 Papa-Entulhos do SLU (entrega voluntária de entulho, volumosos, poda, recicláveis e óleo de cozinha). Fonte: slu.df.gov.br/papa-entulho.' },
         fossas:           { symbol: 'symbol-fossas', semDownload: true, desc: 'Estimativa, por lote mapeado, do destino do esgoto (fossa séptica, fossa rudimentar...) e do lixo, a partir da composição de cada setor censitário rural (IBGE, Censo 2022).' },
         pocos:            { symbol: 'symbol-pocos',         desc: 'Poços tubulares e de monitoramento cadastrados no SIAGAS (Serviço Geológico do Brasil), com uso da água, profundidade, níveis e qualidade da água.' },
@@ -364,7 +364,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // A camada no topo da lista é desenhada por cima de todas as outras.
     // A ordem escolhida fica salva no navegador.
     // -------------------------------------------------------------------------
-    const ORDER_STORAGE_KEY = 'geoportal_ordem_camadas_v1';
+    const ORDER_STORAGE_KEY = 'geoportal_ordem_camadas_v2';
 
     function getPanelOrder() {
         return [...document.querySelectorAll('#tab-camadas .layer-control-row[data-layer]')]
@@ -922,10 +922,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     const OCUP_DETAIL_ZOOM = 15;
     const OCUP_DIST_CLASSES = [
-        { max: 100,      color: '#16a34a', label: 'Até 100 m' },
-        { max: 500,      color: '#facc15', label: '100 – 500 m' },
-        { max: 1000,     color: '#f97316', label: '500 m – 1 km' },
-        { max: Infinity, color: '#b91c1c', label: 'Mais de 1 km' }
+        { max: 100,      color: '#22c55e', label: 'Até 100 m (rede ao lado)' },
+        { max: 500,      color: '#fde047', label: '100 – 500 m' },
+        { max: 1000,     color: '#e879f9', label: '500 m – 1 km' },
+        { max: Infinity, color: '#7f1d1d', label: 'Mais de 1 km' }
     ];
     const SOLUCOES = {
         esgoto: { titulo: 'Destino do esgoto (estimativa)', classes: [
@@ -1195,10 +1195,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const selOcupCor = document.getElementById('sel-ocup-cor');
     if (selOcupCor) selOcupCor.addEventListener('change', async (e) => {
         ocupCorModo = e.target.value;
+        const help = document.getElementById('ocup-dist-help');
+        if (help) help.hidden = ocupCorModo === 'padrao';
         if (ocupCorModo !== 'padrao') {
             setRowLoading('ocupacoes', true);
             await loadOcupDist();
             setRowLoading('ocupacoes', false);
+            // liga as redes (rural e urbana) do tipo escolhido para dar para conferir no mapa
+            const ids = ocupCorModo === 'agua' ? ['chk-rede-agua-clip', 'chk-rede-agua-full'] : ['chk-rede-esgoto-clip', 'chk-rede-esgoto-full'];
+            ids.forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } });
         }
         if (layers.ocupacoes) layers.ocupacoes.redraw();
         updateLegend();
@@ -1213,7 +1218,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ocupCorModo === 'padrao' || !ocupDist) return base;
         return base + `
             <div class="legend-ramp">
-                <div class="legend-ramp-title">Distância até a rede de ${ocupCorModo === 'agua' ? 'água' : 'esgoto'} (CAESB)</div>
+                <div class="legend-ramp-title">Distância do centro do lote até a rede de ${ocupCorModo === 'agua' ? 'água' : 'esgoto'} mais próxima (CAESB)</div>
                 ${OCUP_DIST_CLASSES.map(c => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${c.color}"></span>${c.label}</div>`).join('')}
             </div>`;
     }
@@ -1615,6 +1620,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Espessura das redes conforme o zoom (linhas finas somem na visão geral e grossas poluem de perto)
+    const REDES = ['rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full'];
+    function pesoRede(key, z) {
+        const base = key.endsWith('_clip') ? 1 : 0.85;
+        return base * (z <= 10 ? 1.3 : z <= 12 ? 1.8 : z <= 14 ? 2.4 : 3.2);
+    }
+    let ultimoPesoZoom = {};
+    function ajustarEspessuraRedes() {
+        const z = map.getZoom();
+        REDES.forEach(k => {
+            const lyr = layers[k];
+            if (!lyr || !map.hasLayer(lyr)) return;
+            const w = pesoRede(k, z);
+            if (ultimoPesoZoom[k] === w) return;
+            ultimoPesoZoom[k] = w;
+            lyr.setStyle({ weight: w });
+        });
+    }
+    map.on('zoomend', ajustarEspessuraRedes);
+    map.on('layeradd', (ev) => { if (REDES.some(k => layers[k] === ev.layer)) { REDES.forEach(k => { if (layers[k] === ev.layer) delete ultimoPesoZoom[k]; }); setTimeout(ajustarEspessuraRedes, 0); } });
+
     // Checkboxes das camadas
     const layerCheckboxes = {
         limite_df: 'chk-limite-df',
@@ -1634,13 +1660,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Camadas que só são baixadas quando o usuário liga (ou dá zoom)
     const LAZY_LOADERS = {
-        rede_agua_full: () => loadLayer('rede_agua_full', 'dados/web/rede_agua.json', {
+        rede_agua_full: () => loadLayer('rede_agua_full', 'dados/web/rede_agua_urbana.json', {
             pane: 'paneAguaFull',
             renderer: canvasAguaFull,
             style: layerStyles.rede_agua_full,
             defaultOn: false
         }),
-        rede_esgoto_full: () => loadLayer('rede_esgoto_full', 'dados/web/rede_esgoto.json', {
+        rede_esgoto_full: () => loadLayer('rede_esgoto_full', 'dados/web/rede_esgoto_urbana.json', {
             pane: 'paneEsgotoFull',
             renderer: canvasEsgotoFull,
             style: layerStyles.rede_esgoto_full,

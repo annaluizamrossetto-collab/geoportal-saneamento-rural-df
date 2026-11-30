@@ -466,6 +466,8 @@ body {
 }
 
 /* REDE_AGUA: Linha azul */
+.symbol-agua-full { background: #38bdf8 !important; }
+.symbol-esgoto-full { background: #a3e635 !important; }
 .symbol-agua, .symbol-agua-full {
     background: var(--qgis-agua);
     height: 3px;
@@ -1678,3 +1680,11 @@ body {
     font-size: 11px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
+
+.layer-sub-help {
+    margin: 6px 0 2px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-muted, #9fb3c8);
+}
+.layer-sub-help b { color: inherit; font-weight: 700; }
