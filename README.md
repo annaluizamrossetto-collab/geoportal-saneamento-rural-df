@@ -1,0 +1,61 @@
+# Geoportal de Saneamento Rural do Distrito Federal
+### Projeto PIBIC • Universidade de Brasília (UnB)
+
+WebGIS para visualização, consulta e download de dados geoespaciais sobre o acesso à infraestrutura de saneamento básico (abastecimento de água e esgotamento sanitário) na área rural do Distrito Federal.
+
+---
+
+## Como iniciar
+
+Dê um duplo clique em **`C:\PIBIC\GEOPORTAL\INICIAR_GEOPORTAL.bat`**. O servidor local sobe e o navegador abre em `http://localhost:8080`.
+
+Pelo terminal:
+```bash
+python -m http.server 8080 --directory "C:\PIBIC\GEOPORTAL\webgis"
+```
+
+---
+
+## Camadas e simbologia (iguais ao projeto QGIS)
+
+| Camada (nome no painel) | Simbologia | Arquivo web |
+| :--- | :--- | :--- |
+| Limite DF | Contorno preto sólido | `dados/LIMITE_DF.geojson` |
+| Rede de Água Zona Rural | Linha azul fina `#0055ff` | `dados/REDE_AGUA_CLIP.geojson` |
+| Rede de Esgoto Zona Rural | Linha verde fina `#00cc44` | `dados/REDE_ESGOTO_CLIP.geojson` |
+| Zona Rural | Hachura diagonal branca | `dados/ZONA_RURAL_MERGE.geojson` |
+| Assentamentos Rurais | Polígono amarelo ouro `#ffd700` | `dados/ASSENTAMENTOS_RURAIS.geojson` |
+| Ocupações Identificadas | Polígono laranja `#ff6600` | `dados/OCUPACOES_IDENTIFICADAS_WEB.geojson` |
+| Regiões Administrativas | Contorno cinza-escuro, preenchimento translúcido | `dados/REGIOES_ADMINISTRATIVAS.geojson` |
+| Rede Água Completa | Linha azul (carrega só quando ligada) | `dados/REDE_AGUA.geojson` |
+| Rede Esgoto Completa | Linha verde (carrega só quando ligada) | `dados/REDE_ESGOTO.geojson` |
+| Poços Cadastrados (SIAGAS) | Pontos por uso da água ou qualidade | `dados/POCOS_SIAGAS.geojson` |
+| Saneamento Rural por RA (Censo 2022) | Mapa coroplético (% de domicílios sem o serviço), área rural de cada RA com contorno tracejado; modo por setor censitário | `dados/ZONA_RURAL_POR_RA.geojson`, `dados/SANEAMENTO_RURAL_RA_CENSO2022.geojson` |
+
+O **nome no painel** (`index.html`, `.layer-title`) é a fonte única: a legenda, o catálogo e os arquivos de download usam exatamente esse texto.
+
+---
+
+## Funcionalidades
+
+1. **Mapas de fundo:** Satélite (Esri World Imagery, padrão) e OpenStreetMap.
+2. **Painel de camadas:** ligar/desligar, zoom na camada e download.
+3. **Ordem das camadas:** arraste a camada pela alça (⋮⋮). A camada do topo da lista fica por cima no mapa. A ordem fica salva no navegador; o botão *Ordem original* desfaz.
+4. **Legenda dinâmica:** mostra só as camadas visíveis, na mesma ordem do painel.
+5. **Consulta:** popups com atributos ao clicar; nome da RA ao passar o cursor e na barra inferior (com coordenadas e zoom).
+6. **Download em Shapefile:** cada camada baixa um `.zip` (`.shp`, `.shx`, `.dbf`, `.prj`, `.cpg`), WGS 84 (EPSG:4326), com o nome da camada. O catálogo mostra o tamanho real de cada arquivo.
+7. **Tabela de atributos:** filtro por texto e exportação para CSV.
+8. **Medição:** distâncias (m/km) e áreas (ha/m²).
+9. **Saneamento Rural por RA (IBGE, Censo 2022):** indicadores de domicílios sem rede de água, sem rede de esgoto, com esgotamento inadequado e sem coleta de lixo, por RA (área rural da RA = RA ∩ Zona Rural do PDOT) ou por setor censitário. Tabela resumo em `dados/SANEAMENTO_RURAL_POR_RA_CENSO2022.csv`.
+10. **Distância até a rede:** as Ocupações podem ser coloridas pela distância até a rede de água ou de esgoto (até 100 m, 100–500 m, 500 m–1 km, mais de 1 km); o popup mostra as distâncias. Os Assentamentos mostram a distância até as redes e os indicadores do setor censitário.
+11. **Ranking das RAs:** gráfico com o indicador escolhido na área rural e na área urbana de cada RA (botão *Ranking* na camada de saneamento).
+12. **Poços cadastrados (SIAGAS/SGB):** 1.187 poços do DF, coloridos pelo uso da água ou pela qualidade (cor e turbidez frente ao VMP da Portaria GM/MS nº 888/2021); popup com profundidade, níveis, vazão específica e análises. Gerado por `UTILITÁRIOS\censo2022\pocos_siagas.py` a partir de `DADOS (geojson)\SIAGAS_pocos_DF.csv`.
+13. **Navegação:** extensão do DF, zoom na zona rural, minha localização e tela cheia.
+
+---
+
+## Manutenção
+
+- **Shapefiles de download:** ficam em `dados/shapefile/`. Para gerar de novo (após atualizar um GeoJSON ou renomear uma camada), dê duplo clique em `C:\PIBIC\GEOPORTAL\UTILITÁRIOS\GERAR_SHAPEFILES.bat`. Se renomear uma camada no painel, troque o nome também na lista `CAMADAS` de `UTILITÁRIOS\gerar_shapefiles.py`.
+- **Cache do navegador:** ao editar `css/style.css` ou `js/app.js`, aumente a versão `?v=...` no `index.html`. Ao trocar algum GeoJSON, aumente `DATA_VERSION` no início de `js/app.js`. Ao trocar algum GeoJSON, aumente `DATA_VERSION` no início de `js/app.js`.
+- **Dados do Censo 2022, renda, entorno e distância às redes:** `UTILITÁRIOS\censo2022\processar_censo.py` refaz tudo (setores, área rural de cada RA, distância das ocupações às redes CAESB, tabela por RA e campos dos assentamentos). Requer `pip install numpy opencv-python`. Depois aumente `DATA_VERSION` em `js/app.js` e rode `GERAR_SHAPEFILES.bat`.

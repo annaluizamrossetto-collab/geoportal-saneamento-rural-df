@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geoportal de Saneamento Rural - DF | UnB</title>
+    
+    <!-- Favicon com a Logo da UnB -->
+    <link rel="icon" type="image/png" href="assets/png-unb.png">
+    <link rel="shortcut icon" type="image/png" href="assets/png-unb.png">
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Leaflet 1.9.4 CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Custom WebGIS CSS -->
+    <link rel="stylesheet" href="css/style.css?v=20261130_11">
+</head>
+<body>
+    <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
+    <header class="navbar">
+        <div class="nav-brand">
+            <img src="assets/png-unb.png" alt="Logo Universidade de Brasília" class="nav-logo" id="unb-logo">
+            <div class="brand-text">
+                <h1 class="brand-title">GEOPORTAL DE SANEAMENTO RURAL</h1>
+                <span class="brand-badge">Área Rural do Distrito Federal &bull; Universidade de Brasília (UnB)</span>
+            </div>
+        </div>
+
+        <!-- Quick Action Nav Buttons -->
+        <div class="nav-actions">
+            <button class="nav-btn" id="btn-toggle-panel" title="Alternar Painel de Camadas">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Painel de Camadas</span>
+            </button>
+            <button class="nav-btn" id="btn-open-catalog" title="Catálogo e Download de Dados Espaciais">
+                <i class="fa-solid fa-cloud-arrow-down"></i>
+                <span>Catálogo &amp; Baixar</span>
+            </button>
+            <button class="nav-btn" id="btn-open-table" title="Tabela de Atributos">
+                <i class="fa-solid fa-table"></i>
+                <span>Atributos</span>
+            </button>
+            <button class="nav-btn" id="btn-measure" title="Ferramenta de Medição de Distância e Área">
+                <i class="fa-solid fa-ruler-combined"></i>
+                <span>Medição</span>
+            </button>
+            <button class="nav-btn" id="btn-open-info" title="Sobre o Projeto / Metadados">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>Sobre</span>
+            </button>
+            <button class="nav-icon-btn" id="btn-fullscreen" title="Tela Cheia">
+                <i class="fa-solid fa-expand"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="app-body">
+        <!-- Map Container -->
+        <main class="map-container">
+            <div id="map"></div>
+
+            <!-- Floating Translucent Panel (Painel Flutuante no Canto com Transparência) -->
+            <div class="floating-panel" id="floating-panel">
+                <div class="panel-top-bar">
+                    <div class="panel-header-title">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>PAINEL DE CAMADAS</span>
+                    </div>
+                    <button class="panel-minimize-btn" id="btn-minimize-panel" title="Minimizar painel">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                </div>
+
+                <!-- Tabs do Painel Flutuante -->
+                <div class="floating-tabs">
+                    <button class="tab-btn active" data-tab="tab-camadas" title="Camadas Operacionais">
+                        <i class="fa-solid fa-layer-group"></i> Camadas
+                    </button>
+                    <button class="tab-btn" data-tab="tab-legenda" title="Legenda">
+                        <i class="fa-solid fa-palette"></i> Legenda
+                    </button>
+                    <button class="tab-btn" data-tab="tab-downloads" title="Downloads">
+                        <i class="fa-solid fa-download"></i> Baixar
+                    </button>
+                    <button class="tab-btn" data-tab="tab-sobre" title="Sobre">
+                        <i class="fa-solid fa-circle-info"></i> Sobre
+                    </button>
+                </div>
+
+                <!-- Conteúdo Tab 1: Camadas Operacionais (Nomes Atualizados) -->
+                <div class="panel-content-scroll active" id="tab-camadas">
+                    <!-- Seção 1: Camadas -->
+                    <div class="panel-section">
+                        <div class="panel-section-title panel-section-title-row">
+                            <span>CAMADAS</span>
+                            <button class="order-reset-btn" id="btn-reset-order" title="Voltar à ordem original das camadas">
+                                <i class="fa-solid fa-rotate-left"></i> Ordem original
+                            </button>
+                        </div>
+                        <p class="order-hint"><i class="fa-solid fa-grip-vertical"></i> Arraste pela alça para mudar a ordem. A camada do topo fica por cima no mapa.</p>
+
+                        <div id="layer-order-list">
+
+                        <!-- 1. Limite do DF (Topo no QGIS) -->
+                        <div class="layer-control-row" data-layer="limite_df">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-limite-df" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Limite DF</span>
+                            <span class="layer-symbol symbol-limite" title="Linha de contorno preto"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="limite_df" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="limite_df" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Poços cadastrados (SIAGAS) -->
+                        <div class="layer-control-row has-sub" data-layer="pocos">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-pocos">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Poços Cadastrados (SIAGAS)</span>
+                            <span class="layer-symbol symbol-pocos" title="Pontos coloridos pelo uso da água"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="pocos" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="pocos" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                            <div class="layer-sub">
+                                <select id="sel-pocos-cor" class="layer-sub-select" title="Cor dos poços">
+                                    <option value="uso">Cor pelo uso da água</option>
+                                    <option value="qualidade">Cor pela qualidade da água (cor e turbidez)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 2. Rede de Água Zona Rural -->
+                        <div class="layer-control-row" data-layer="rede_agua_clip">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-rede-agua-clip" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Rede de Água Zona Rural</span>
+                            <span class="layer-symbol symbol-agua" title="Linha azul fina"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="rede_agua_clip" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="rede_agua_clip" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Rede de Esgoto Zona Rural -->
+                        <div class="layer-control-row" data-layer="rede_esgoto_clip">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-rede-esgoto-clip" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Rede de Esgoto Zona Rural</span>
+                            <span class="layer-symbol symbol-esgoto" title="Linha verde fina"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="rede_esgoto_clip" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="rede_esgoto_clip" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- 4. Zona Rural (Apenas Hachuras Diagonais) -->
+                        <div class="layer-control-row" data-layer="zona_rural">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-zona-rural" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Zona Rural</span>
+                            <span class="layer-symbol symbol-hatch" title="Hachuras diagonais"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="zona_rural" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="zona_rural" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- 5. Assentamentos Rurais (Amarelo) -->
+                        <div class="layer-control-row" data-layer="assentamentos">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-assentamentos" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Assentamentos Rurais</span>
+                            <span class="layer-symbol symbol-assentamentos" title="Polígonos amarelos"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="assentamentos" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="assentamentos" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- 6. Ocupações Identificadas (Laranja) -->
+                        <div class="layer-control-row has-sub" data-layer="ocupacoes">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-ocupacoes" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Ocupações Identificadas</span>
+                            <span class="layer-symbol symbol-ocupacoes" title="Polígonos laranja"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="ocupacoes" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="ocupacoes" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                            <div class="layer-sub">
+                                <select id="sel-ocup-cor" class="layer-sub-select" title="Cor das ocupações">
+                                    <option value="padrao">Cor padrão (laranja)</option>
+                                    <option value="agua">Cor pela distância até a rede de água</option>
+                                    <option value="esgoto">Cor pela distância até a rede de esgoto</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 7. Regiões Administrativas (Fundo Cinza) -->
+                        <div class="layer-control-row" data-layer="ra">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-ra" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Regiões Administrativas</span>
+                            <span class="layer-symbol symbol-ra" title="Polígonos cinza translúcidos"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="ra" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="ra" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Saneamento Rural por RA (IBGE - Censo 2022) -->
+                        <div class="layer-control-row has-sub" data-layer="saneamento_ra">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-saneamento-ra">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Saneamento Rural por RA (Censo 2022)</span>
+                            <span class="layer-symbol symbol-saneamento" title="Percentual de domicílios sem o serviço"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="saneamento_ra" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="saneamento_ra" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                            <div class="layer-sub">
+                                <select id="sel-saneamento-indicador" class="layer-sub-select" title="Indicador exibido no mapa">
+                                    <option value="agua">Sem rede geral de água</option>
+                                    <option value="esgoto">Sem rede coletora de esgoto</option>
+                                    <option value="esginad">Esgotamento inadequado</option>
+                                    <option value="lixo">Sem coleta de lixo</option>
+                                    <option value="oc_agua">Ocupações a +100 m da rede de água</option>
+                                    <option value="oc_esg">Ocupações a +100 m da rede de esgoto</option>
+                                    <option value="ivs">Índice de vulnerabilidade (saneamento + renda)</option>
+                                </select>
+                                <div class="layer-sub-radios">
+                                    <label><input type="radio" name="saneamento-nivel" value="ra" checked> Por RA</label>
+                                    <label><input type="radio" name="saneamento-nivel" value="setor"> Por setor</label>
+                                    <a href="#" id="btn-ranking" class="layer-sub-link" title="Ranking das RAs: área rural x área urbana"><i class="fa-solid fa-chart-bar"></i> Ranking</a>
+                                    <a href="dados/SANEAMENTO_RURAL_POR_RA_CENSO2022.csv" download="Saneamento Rural por RA (Censo 2022) - tabela.csv" class="layer-sub-link layer-sub-link-2" title="Tabela com os totais por RA"><i class="fa-solid fa-file-csv"></i> Tabela</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Malha completa do DF (carrega só quando ligada) -->
+                        <!-- Rede Água Completa -->
+                        <div class="layer-control-row" data-layer="rede_agua_full">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-rede-agua-full">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Rede Água Completa</span>
+                            <span class="layer-symbol symbol-agua-full" title="Linha azul fina"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="rede_agua_full" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="rede_agua_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Rede Esgoto Completa -->
+                        <div class="layer-control-row" data-layer="rede_esgoto_full">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-rede-esgoto-full">
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Rede Esgoto Completa</span>
+                            <span class="layer-symbol symbol-esgoto-full" title="Linha verde fina"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="rede_esgoto_full" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="rede_esgoto_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conteúdo Tab 2: Legenda -->
+                <div class="panel-content-scroll" id="tab-legenda">
+                    <div class="legend-list-clean" id="legend-dynamic-content"></div>
+                </div>
+
+                <!-- Conteúdo Tab 3: Downloads -->
+                <div class="panel-content-scroll" id="tab-downloads">
+                    <div class="download-cards-container" id="download-cards-list"></div>
+                </div>
+
+                <!-- Conteúdo Tab 4: Sobre -->
+                <div class="panel-content-scroll" id="tab-sobre">
+                    <div class="about-card-clean">
+                        <h3>Universidade de Brasília</h3>
+                        <p>WebGIS para análise da infraestrutura de saneamento básico em área rural no Distrito Federal.</p>
+                        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.15); margin: 0.75rem 0;">
+                        <h4>Fontes de Dados</h4>
+                        <ul style="font-size: 0.76rem; padding-left: 1.1rem; line-height: 1.5; color: #cbd5e1;">
+                            <li>CAESB (Redes de Água e Esgoto)</li>
+                            <li>SEDUH / SITURB (RAs e Limites)</li>
+                            <li>PDOT-DF (Zona Rural)</li>
+                            <li>IPEDF / Geoportal DF (Ocupações)</li>
+                            <li>INCRA (Assentamentos Rurais)</li>
+                            <li>IBGE – Censo Demográfico 2022 (setores censitários)</li>
+                            <li>SGB/SIAGAS (Poços cadastrados)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Button para Reabrir o Painel (Quando minimizado) -->
+            <button class="panel-reopen-btn" id="btn-reopen-panel" style="display: none;" title="Abrir painel de camadas">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Camadas</span>
+            </button>
+
+            <!-- Floating Basemap Selector Widget & Zoom Controls (Top Right) -->
+            <div class="floating-controls-top-right">
+                <div class="basemap-control-wrapper">
+                    <button class="map-ctrl-btn" id="btn-basemap-toggle" title="Escolher Mapa de Fundo">
+                        <i class="fa-solid fa-map"></i>
+                        <span>Mapas de Fundo</span>
+                    </button>
+                    <div class="basemap-gallery" id="basemap-gallery" style="display: none;">
+                        <div class="basemap-card active" data-basemap="satellite">
+                            <div class="basemap-thumb basemap-sat-thumb"></div>
+                            <span class="basemap-name">Satélite HD</span>
+                            <span class="basemap-desc">Google / Esri Satellite</span>
+                        </div>
+                        <div class="basemap-card" data-basemap="osm">
+                            <div class="basemap-thumb basemap-osm-thumb"></div>
+                            <span class="basemap-name">OpenStreetMap</span>
+                            <span class="basemap-desc">Cartográfico Padrão</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Painel de Zoom (Na direita, embaixo do painel de mapas de fundo) -->
+                <div class="zoom-controls-wrapper">
+                    <button class="map-ctrl-icon-btn" id="btn-zoom-in" title="Aproximar Zoom ( + )">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                    <button class="map-ctrl-icon-btn" id="btn-zoom-out" title="Afastar Zoom ( - )">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Floating Quick Navigation Toolbar (Bottom-Right) -->
+            <div class="floating-tools-bottom-right">
+                <button class="map-tool-btn" id="btn-home-extent" title="Enquadrar Distrito Federal">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+                <button class="map-tool-btn" id="btn-zoom-rural" title="Enquadrar Zona Rural">
+                    <i class="fa-solid fa-tractor"></i>
+                </button>
+                <button class="map-tool-btn" id="btn-geolocate" title="Minha Localização">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                </button>
+            </div>
+
+            <!-- Rodapé Limpo com Indicação da RA em Tempo Real ao Passar o Cursor -->
+            <footer class="map-status-bar">
+                <div class="status-left">
+                    <span id="mouse-coords"><i class="fa-regular fa-compass"></i> Lat: -15.7801 | Lon: -47.9292</span>
+                    <span class="status-sep">&bull;</span>
+                    <span id="hover-ra-indicator" class="status-ra-badge"><i class="fa-solid fa-location-dot"></i> <span id="hover-ra-name">Região Administrativa: Passe o cursor</span></span>
+                    <span class="status-sep">&bull;</span>
+                    <span id="current-zoom"><i class="fa-solid fa-magnifying-glass"></i> Zoom: 10</span>
+                </div>
+                <div class="status-right">
+                    <span>Distrito Federal &bull; SIRGAS 2000 / WGS 84</span>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Modal: Tabela de Atributos -->
+    <div class="modal-overlay" id="modal-table">
+        <div class="modal-content modal-table-content">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-table"></i>
+                    <h2>Tabela de Atributos das Camadas</h2>
+                </div>
+                <div class="modal-header-actions">
+                    <select id="table-layer-select" class="custom-select">
+                        <option value="ra">Regiões Administrativas (RA)</option>
+                        <option value="zona_rural">Zona Rural (Macrozona Rural)</option>
+                        <option value="assentamentos">Assentamentos Rurais</option>
+                        <option value="rede_agua_clip">Rede de Água (Zona Rural - Clip)</option>
+                        <option value="rede_esgoto_clip">Rede de Esgoto (Zona Rural - Clip)</option>
+                        <option value="saneamento_ra">Saneamento Rural por RA (Censo 2022)</option>
+                        <option value="pocos">Poços Cadastrados (SIAGAS)</option>
+                    </select>
+                    <input type="text" id="table-search-input" placeholder="Filtrar atributos..." class="table-search-input">
+                    <button class="btn-primary-action" id="btn-export-csv" title="Exportar tabela atual para CSV">
+                        <i class="fa-solid fa-file-csv"></i> Exportar CSV
+                    </button>
+                    <button class="modal-close-btn" id="btn-close-table" title="Fechar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body table-responsive-wrapper">
+                <div class="table-meta-bar" id="table-meta-info">Carregando feições...</div>
+                <table class="gis-attribute-table" id="gis-table">
+                    <thead id="gis-table-head"></thead>
+                    <tbody id="gis-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Medição -->
+    <div class="modal-overlay" id="modal-measure">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-ruler-combined"></i>
+                    <h2>Medição de Distância e Área</h2>
+                </div>
+                <button class="modal-close-btn" id="btn-close-measure"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body measure-body">
+                <p>Selecione o modo de medição e clique no mapa para traçar os pontos:</p>
+                <div class="measure-mode-buttons">
+                    <button class="measure-btn active" id="btn-measure-dist">
+                        <i class="fa-solid fa-route"></i> Distância (km/m)
+                    </button>
+                    <button class="measure-btn" id="btn-measure-area">
+                        <i class="fa-solid fa-draw-polygon"></i> Área (ha/m²)
+                    </button>
+                </div>
+                <div class="measure-result-box" id="measure-result">
+                    <span class="measure-label">Resultado:</span>
+                    <span class="measure-value" id="measure-val-display">Clique no mapa para iniciar</span>
+                </div>
+                <div class="measure-actions">
+                    <button class="btn-secondary" id="btn-clear-measure"><i class="fa-solid fa-trash"></i> Limpar Traçado</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Catálogo Completo de Downloads (Estilo Geoportal DF) -->
+    <div class="modal-overlay" id="modal-ranking">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-chart-bar"></i>
+                    <h2>Ranking das RAs • Saneamento (IBGE, Censo 2022)</h2>
+                </div>
+                <button class="modal-close-btn" id="btn-close-ranking"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="ranking-toolbar">
+                    <select id="sel-ranking-indicador" class="custom-select">
+                        <option value="agua">Sem rede geral de água</option>
+                        <option value="esgoto">Sem rede coletora de esgoto</option>
+                        <option value="esginad">Esgotamento inadequado</option>
+                        <option value="lixo">Sem coleta de lixo</option>
+                        <option value="oc_agua">Ocupações a +100 m da rede de água</option>
+                        <option value="oc_esg">Ocupações a +100 m da rede de esgoto</option>
+                                    <option value="ivs">Índice de vulnerabilidade (saneamento + renda)</option>
+                    </select>
+                    <div class="ranking-legend">
+                        <span><i class="rank-key rank-key-rur"></i> Área rural da RA</span>
+                        <span><i class="rank-key rank-key-urb"></i> Área urbana da RA</span>
+                    </div>
+                </div>
+                <p class="catalog-intro" id="ranking-title-ind"></p>
+                <div id="ranking-chart" class="ranking-chart"></div>
+                <p class="ranking-note">Clique numa RA para ir até ela no mapa. Área rural = setores censitários com centro na Zona Rural do PDOT. Ocupações: lotes mapeados, distância do centro do lote até a rede CAESB mais próxima.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-catalog">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fa-solid fa-cloud-arrow-down"></i>
+                    <h2>Catálogo &amp; Download de Camadas Espaciais</h2>
+                </div>
+                <button class="modal-close-btn" id="btn-close-catalog"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="catalog-intro">
+                    Todas as camadas espaciais do projeto estão disponíveis para download em formato <strong>Shapefile</strong> (.zip com .shp, .shx, .dbf, .prj e .cpg), sistema de coordenadas WGS 84 (EPSG:4326).
+                </p>
+                <div class="catalog-grid" id="modal-catalog-grid">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Pattern plugin for hatching -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
+    
+    <!-- Application Logic -->
+    <script src="js/app.js?v=20261130_11"></script>
+</body>
+</html>
