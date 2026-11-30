@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130g';
+    const DATA_VERSION = '20261130h';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -750,7 +750,10 @@ document.addEventListener('DOMContentLoaded', () => {
         lixo:   { label: 'Sem coleta de lixo',          ra: 'ra_p_lixo',  setor: 'p_s_lixo',   n_ra: 'ra_s_lixo',  n_setor: 's_col_lixo' },
         oc_agua:{ label: 'Ocupações a mais de 100 m da rede de água',  ra: 'ra_p_olag', setor: 'p_oc_lag', unidade: 'das ocupações mapeadas' },
         oc_esg: { label: 'Ocupações a mais de 100 m da rede de esgoto', ra: 'ra_p_oles', setor: 'p_oc_les', unidade: 'das ocupações mapeadas' },
-        ivs:    { label: 'Índice de vulnerabilidade (saneamento + renda)', ra: 'ra_ivs', setor: 'ivs', indice: true }
+        ivs:    { label: 'Índice de vulnerabilidade (saneamento + renda)', ra: 'ra_ivs', setor: 'ivs', indice: true },
+        // Drenagem (IBGE, Censo 2022 – características do entorno; só setores pesquisados no entorno)
+        bueiro: { label: 'Rua sem bueiro/boca de lobo', ra: 'ra_p_sbue', setor: 'p_s_bue', unidade: 'dos domicílios pesquisados no entorno' },
+        pav:    { label: 'Rua sem pavimentação', ra: 'ra_p_spav', setor: 'p_s_pav', unidade: 'dos domicílios pesquisados no entorno' }
     };
     // Valor formatado conforme o tipo do indicador (% ou índice 0–100)
     function fmtInd(v, ind) {
@@ -758,7 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return ind && ind.indice ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : fmtPct(v);
     }
     // Campo equivalente na área URBANA da mesma RA (para comparação)
-    const SANEAMENTO_URBANO = { agua: 'u_p_agua', esgoto: 'u_p_esgr', esginad: 'u_p_esgin', lixo: 'u_p_lixo', oc_agua: 'u_p_olag', oc_esg: 'u_p_oles', ivs: 'u_ivs' };
+    const SANEAMENTO_URBANO = { agua: 'u_p_agua', esgoto: 'u_p_esgr', esginad: 'u_p_esgin', lixo: 'u_p_lixo', oc_agua: 'u_p_olag', oc_esg: 'u_p_oles', ivs: 'u_ivs', bueiro: 'u_p_sbue', pav: 'u_p_spav' };
     const SANEAMENTO_CLASSES = [
         { max: 20,  color: '#fff3d6', label: '0 – 20%' },
         { max: 40,  color: '#fdc38a', label: '20 – 40%' },
@@ -832,6 +835,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ${linha('Sem banheiro', p.ra_s_banh, p.ra_p_banh, false)}
             <div class="gis-prop-row${ativo === 'ivs' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Índice de vulnerabilidade:</span><span class="gis-prop-value">${fmtInd(p.ra_ivs, { indice: true })} <small>/ 100</small></span></div>
             <div class="gis-prop-row"><span class="gis-prop-label">Renda média do responsável:</span><span class="gis-prop-value">${fmtReais(p.ra_renda)}</span></div>
+            <div class="gis-popup-section-title">Drenagem no entorno (IBGE)${p.ra_p_ent ? ` • pesquisa cobre ${fmtPct(p.ra_p_ent)} dos domicílios` : ''}</div>
+            ${p.ra_p_sbue === null || p.ra_p_sbue === undefined ? '<div class="gis-popup-note">O IBGE não pesquisou o entorno nesta área.</div>' : `
+            ${linhaPct('Rua sem bueiro/boca de lobo', p.ra_p_sbue, ativo === 'bueiro')}
+            ${linhaPct('Rua sem pavimentação', p.ra_p_spav, ativo === 'pav')}`}
             ${urbana ? '' : `<div class="gis-popup-section-title">Ocupações mapeadas na área rural da RA • ${fmtInt(p.ra_n_ocup)}</div>
             ${linhaPct('A mais de 100 m da rede de água', p.ra_p_olag, ativo === 'oc_agua')}
             ${linhaPct('A mais de 100 m da rede de esgoto', p.ra_p_oles, ativo === 'oc_esg')}`}
@@ -842,7 +849,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ${linhaPct('Esgoto inadequado', p.u_p_esgin, ativo === 'esginad')}
             ${linhaPct('Sem coleta de lixo', p.u_p_lixo, ativo === 'lixo')}
             <div class="gis-prop-row${ativo === 'ivs' ? ' gis-prop-row-hl' : ''}"><span class="gis-prop-label">Índice de vulnerabilidade:</span><span class="gis-prop-value">${fmtInd(p.u_ivs, { indice: true })} <small>/ 100</small></span></div>
-            <div class="gis-prop-row"><span class="gis-prop-label">Renda média do responsável:</span><span class="gis-prop-value">${fmtReais(p.u_renda)}</span></div>` : `<div class="gis-popup-note">RA sem área ${outraNome} com dados do Censo.</div>`}`;
+            <div class="gis-prop-row"><span class="gis-prop-label">Renda média do responsável:</span><span class="gis-prop-value">${fmtReais(p.u_renda)}</span></div>
+            ${p.u_p_sbue !== null && p.u_p_sbue !== undefined ? linhaPct('Rua sem bueiro/boca de lobo', p.u_p_sbue, ativo === 'bueiro') + linhaPct('Rua sem pavimentação', p.u_p_spav, ativo === 'pav') : ''}` : `<div class="gis-popup-note">RA sem área ${outraNome} com dados do Censo.</div>`}`;
         const setorBloco = p.cd_setor === undefined
             ? `<div class="gis-popup-note">Área ${zonaNome.toLowerCase()} da RA: ${fmtInt(p.area_ha)} ha${p.ra_setores ? ` • ${p.ra_setores} setores censitários` : ''}. Use "Por setor" para ver o detalhe dentro da RA.</div>`
             : p.sem_dado === 1
@@ -857,6 +865,8 @@ document.addEventListener('DOMContentLoaded', () => {
                <div class="gis-prop-row"><span class="gis-prop-label">Renda do responsável (média / mediana):</span><span class="gis-prop-value">${fmtReais(p.renda_med)} / ${fmtReais(p.renda_mdn)}</span></div>
                ${p.p_pav !== null && p.p_pav !== undefined ? `
                <div class="gis-prop-row"><span class="gis-prop-label">Entorno: via pavimentada / bueiro:</span><span class="gis-prop-value">${fmtPct(p.p_pav)} / ${fmtPct(p.p_bueiro)}</span></div>
+               ${linhaPct('Rua sem bueiro/boca de lobo', p.p_s_bue, ativo === 'bueiro')}
+               ${linhaPct('Rua sem pavimentação', p.p_s_pav, ativo === 'pav')}
                <div class="gis-prop-row"><span class="gis-prop-label">Entorno: iluminação / calçada:</span><span class="gis-prop-value">${fmtPct(p.p_ilum)} / ${fmtPct(p.p_calcada)}</span></div>` : ''}
                ${p.n_ocup && !urbana ? `${linhaPct(`Ocupações (${fmtInt(p.n_ocup)}) a +100 m da água`, p.p_oc_lag, ativo === 'oc_agua')}
                ${linhaPct('Ocupações a +100 m do esgoto', p.p_oc_les, ativo === 'oc_esg')}` : ''}
@@ -873,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="gis-popup-body">
                     ${raBloco}
                     ${setorBloco}
-                    <div class="gis-popup-note">Esgoto inadequado: fossa rudimentar, vala, rio/lago, outra forma ou sem banheiro (PLANSAB). Distância das ocupações medida até a rede CAESB mais próxima (centro do lote). Índice de vulnerabilidade = média de % sem rede de água, % esgoto inadequado, % sem coleta de lixo e renda (invertida). Entorno: só setores pesquisados pelo IBGE.</div>
+                    <div class="gis-popup-note">Esgoto inadequado: fossa rudimentar, vala, rio/lago, outra forma ou sem banheiro (PLANSAB). Distância das ocupações medida até a rede CAESB mais próxima (centro do lote). Índice de vulnerabilidade = média de % sem rede de água, % esgoto inadequado, % sem coleta de lixo e renda (invertida). Entorno e drenagem: só setores em que o IBGE pesquisou as características do entorno (bueiro/boca de lobo, pavimentação) — na zona rural, cerca de 1/3 dos domicílios.</div>
                 </div>
             </div>`;
     }
@@ -974,7 +984,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="legend-ramp">
                 <div class="legend-ramp-title">${ind.label} (${ind.indice ? '0 = menor, 100 = maior vulnerabilidade' : '% ' + (ind.unidade || 'dos domicílios')}, ${nivel})</div>
                 ${SANEAMENTO_CLASSES.map(c => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${c.color}"></span>${ind.indice ? c.label.replace(/%/g, '') : c.label}</div>`).join('')}
-                <div class="legend-ramp-row"><span class="legend-swatch" style="background:${SANEAMENTO_SEM_DADO}"></span>Sem dados (sigilo IBGE)</div>
+                <div class="legend-ramp-row"><span class="legend-swatch" style="background:${SANEAMENTO_SEM_DADO}"></span>${['bueiro', 'pav'].includes(saneamentoState.indicador) ? 'Sem dados (entorno não pesquisado pelo IBGE)' : 'Sem dados (sigilo IBGE)'}</div>
                 ${saneamentoState.rural ? '<div class="legend-ramp-row legend-ramp-gap"><span class="legend-line-dashed"></span>Limite da área rural da RA</div>' : ''}
                 ${saneamentoState.urbana ? '<div class="legend-ramp-row' + (saneamentoState.rural ? '' : ' legend-ramp-gap') + '"><span class="legend-line-dotted"></span>Limite da área urbana da RA</div>' : ''}
                 <div class="legend-ramp-row"><span class="legend-line-solid"></span>Limite da RA</div>

@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_24">
+    <link rel="stylesheet" href="css/style.css?v=20261130_26">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -347,6 +347,8 @@
                                     <option value="oc_agua">Ocupações a +100 m da rede de água</option>
                                     <option value="oc_esg">Ocupações a +100 m da rede de esgoto</option>
                                     <option value="ivs">Índice de vulnerabilidade (saneamento + renda)</option>
+                                    <option value="bueiro">Drenagem: rua sem bueiro/boca de lobo</option>
+                                    <option value="pav">Drenagem: rua sem pavimentação</option>
                                 </select>
                                 <div class="layer-sub-radios layer-sub-zonas">
                                     <span class="layer-sub-label">Zona:</span>
@@ -573,6 +575,8 @@
                         <option value="oc_agua">Ocupações a +100 m da rede de água</option>
                         <option value="oc_esg">Ocupações a +100 m da rede de esgoto</option>
                                     <option value="ivs">Índice de vulnerabilidade (saneamento + renda)</option>
+                                    <option value="bueiro">Drenagem: rua sem bueiro/boca de lobo</option>
+                                    <option value="pav">Drenagem: rua sem pavimentação</option>
                     </select>
                     <div class="ranking-legend">
                         <span><i class="rank-key rank-key-rur"></i> Área rural da RA</span>
@@ -663,6 +667,9 @@
                     <li><b>Valores por RA:</b> soma dos domicílios dos setores da zona (rural ou urbana) da RA.</li>
                 </ul>
 
+                <h3>2b. Drenagem urbana e manejo de águas pluviais</h3>
+                <p>Não há base pública com o cadastro da rede de drenagem do DF (galerias, bocas de lobo, poços de visita, dissipadores), que é operada pela NOVACAP. O Geoportal usa as <b>características do entorno</b> do Censo 2022: a proporção de domicílios em faces de quadra <b>sem bueiro/boca de lobo</b> (V05010) e <b>sem pavimentação</b> (V05007), sobre os domicílios pesquisados no entorno (V05000). O IBGE só pesquisou o entorno em parte dos setores; na zona rural isso cobre cerca de um terço dos domicílios, e setores não pesquisados aparecem em cinza. O índice de vulnerabilidade não inclui a drenagem, para não mudar a comparação entre áreas com e sem essa pesquisa.</p>
+
                 <h3>3. Índice de vulnerabilidade em saneamento (0–100)</h3>
                 <p>Média simples de quatro componentes: % sem rede de água, % com esgotamento inadequado, % sem coleta de lixo e renda média do responsável pelo domicílio invertida. A renda é normalizada entre os percentis 5 e 95 dos setores rurais (renda no P5 ou abaixo = 100; no P95 ou acima = 0). A mesma escala é usada na zona urbana, para que as duas sejam comparáveis. Valor da RA = média ponderada pelo número de domicílios. O painel <i>Prioridades</i> lista os setores rurais com 20 domicílios ou mais.</p>
 
@@ -698,6 +705,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_24"></script>
+    <script src="js/app.js?v=20261130_26"></script>
 </body>
 </html>
