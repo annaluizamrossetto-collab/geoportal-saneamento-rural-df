@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261130n';
+    const DATA_VERSION = '20261212b';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto da CAESB dentro da Zona Rural (PDOT).' },
         zona_rural:       { symbol: 'symbol-hatch',         desc: 'Macrozona rural do DF (PDOT).' },
         assentamentos:    { symbol: 'symbol-assentamentos', desc: 'Parcelas e lotes de assentamentos (INCRA).' },
-        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Todos os assentamentos humanos e ocupações identificados na zona rural, regulares ou não: reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização ARIS/ARINE, setores habitacionais e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
+        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Assentamentos e ocupações de baixa renda ou em situação de vulnerabilidade na zona rural, regulares ou não (condomínios de média e alta renda foram retirados): reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização de interesse social (ARIS) e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
         ocupacoes:        { symbol: 'symbol-ocupacoes',     desc: 'Lotes ocupados mapeados no DF (base original) + 2.035 edificações do mapeamento da SEDUH (restituições 2016/2023) que estavam fora de qualquer lote, acrescentadas como complemento.' },
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
         rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Rede de água da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
@@ -2699,14 +2699,14 @@ document.addEventListener('DOMContentLoaded', () => {
     //     gerado por UTILITÁRIOS\assentamentos\montar_camada.py
     // -------------------------------------------------------------------------
     const AO_GRUPOS = [
-        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#ca8a04', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)'] },
+        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#ca8a04', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)', 'Assentamento / acampamento'] },
         { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#dc2626', cats: ['Acampamento'] },
-        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#16a34a', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)'] },
+        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#16a34a', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)', 'Núcleo rural / localidade'] },
         { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#7c3aed', cats: ['Aldeia / comunidade indígena'] },
         { id: 'ir',   label: 'Favelas e ocupações irregulares',           color: '#be185d', cats: ['Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
-        { id: 'rg',   label: 'Áreas de regularização (ARIS/ARINE, setores habitacionais)', color: '#2563eb', cats: ['Área de regularização de interesse social (ARIS)', 'Área de regularização de interesse específico (ARINE)', 'Setor habitacional de regularização'] },
+        { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#2563eb', cats: ['Área de regularização de interesse social (ARIS)'] },
         { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#0891b2', cats: ['Parcelamento urbano isolado (PUI)'] },
-        { id: 'osm',  label: 'Áreas residenciais / condomínios (OSM)',    color: '#64748b', cats: ['Área residencial / condomínio (OSM)'] },
+        { id: 'osm',  label: 'Áreas residenciais de baixa renda (OSM)',    color: '#64748b', cats: ['Área residencial / condomínio (OSM)'] },
         { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial', color: '#111827', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
     ];
     function aoGrupo(cat) { return AO_GRUPOS.find(g => g.cats.includes(cat)) || AO_GRUPOS[2]; }
@@ -2744,7 +2744,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha('Parcelas', num(p.n_parcelas))}
                     ${linha('Edificações no aglomerado', num(p.n_edificacoes))}
                     ${linha('Setor habitacional', p.setor_habitacional)}
+                    ${linha('Renda média do responsável (setores, 2022)', p.renda_media_resp ? 'R$ ' + Number(p.renda_media_resp).toLocaleString('pt-BR') : null)}
                     ${linha('Fonte', p.fonte)}
+                    ${p.geometria ? '<div class="gis-popup-note">A fonte traz só um ponto; o contorno foi estimado pelas ocupações mapeadas em volta dele.</div>' : ''}
                     ${g.id === 'ni' ? '<div class="gis-popup-note">Concentração de edificações (a até 40 m umas das outras) que não coincide com nenhum assentamento, núcleo rural ou área de regularização das bases oficiais. Pode ser parcelamento irregular, condomínio, ocupação ou agrovila não cadastrada: precisa de verificação.</div>' : ''}
                 </div></div>`;
         }, { maxWidth: 330, minWidth: 260 });

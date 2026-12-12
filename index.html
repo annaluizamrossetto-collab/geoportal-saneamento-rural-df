@@ -722,10 +722,12 @@
                 <ul>
                     <li><b>INCRA / IDE-DF:</b> parcelas dos assentamentos de reforma agrária.</li>
                     <li><b>IBGE, Censo 2022 (malha de setores):</b> aglomerados nomeados pelo IBGE (povoados, núcleos rurais, lugarejos, agrovilas de projetos de assentamento, acampamentos e aldeias), com moradores e domicílios, e as favelas e comunidades urbanas (ocupações irregulares) que ficam na zona rural.</li>
-                    <li><b>SEDUH / IDE-DF (PDOT):</b> Áreas de Regularização de Interesse Social (ARIS) e Específico (ARINE), Setores Habitacionais de Regularização e Parcelamentos Urbanos Isolados.</li>
+                    <li><b>SEDUH / IDE-DF (PDOT):</b> Áreas de Regularização de Interesse Social (ARIS) e Parcelamentos Urbanos Isolados.</li>
                     <li><b>SEDUH / IDE-DF (Localidades)</b> e <b>OpenStreetMap</b>: localidades com nome (pontos) e áreas residenciais mapeadas, quando não coincidem com nenhum polígono das fontes acima.</li>
                     <li><b>Aglomerados de edificações sem identificação oficial:</b> agrupamentos de pelo menos 30 edificações da camada de ocupações, cada uma a até 40 m de outras (algoritmo DBSCAN, mínimo de 10 vizinhas), que não coincidem com nenhum assentamento, núcleo ou área de regularização. São candidatos a parcelamentos ou ocupações irregulares e precisam de verificação.</li>
                 </ul>
+                <p><b>Foco em baixa renda.</b> Como o estudo trata de assentamentos e ocupações de pessoas de baixa renda ou em situação de vulnerabilidade, foram retirados os condomínios de média e alta renda: todas as ARINE (por definição do PDOT, de interesse específico, ou seja, média e alta renda), os Setores Habitacionais de Regularização (que misturam ARIS e ARINE; as ARIS continuam na camada), o condomínio Village das Pedras e as demais áreas cuja renda média do responsável pelo domicílio (Censo 2022, setores que a área cobre, ponderada pelos domicílios) passa de 3 salários mínimos de 2022 (R$ 3.636, o teto de renda familiar do CadÚnico). Assentamentos e agrovilas de reforma agrária, acampamentos, aldeias, favelas e ocupações irregulares e ARIS ficam sempre. Como os setores rurais são grandes, a renda é uma aproximação.</p>
+                <p><b>Contorno em escala.</b> Quando a fonte traz só um ponto (Localidades e OpenStreetMap), o contorno foi estimado pelas ocupações mapeadas em volta dele (envoltória das edificações e lotes ligados entre si a até 60 m, num raio de até 1,2 km), para que a área apareça na escala do mapa.</p>
                 <p>Assentamentos federais conhecidos que ainda não têm polígono público (por exemplo, Pequeno William, Canaã, Antônio Júlio Nogueira e Oziel Alves I e III) aparecem como ponto ou pela agrovila do IBGE. O Acervo Fundiário do INCRA estava fora do ar durante a coleta (dezembro de 2026); os perímetros oficiais devem ser incorporados quando estiverem disponíveis.</p>
 
                 <h3>5c. Posição e qualidade dos polígonos de ocupação</h3>
@@ -763,6 +765,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261212_41"></script>
+    <script src="js/app.js?v=20261212_42"></script>
 </body>
 </html>
