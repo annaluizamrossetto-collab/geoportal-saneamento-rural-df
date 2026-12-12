@@ -450,12 +450,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = container.querySelector(`.layer-control-row[data-layer="${key}"]`);
             if (row) container.appendChild(row);
         });
-        // Camadas novas (que não estavam salvas) vão para o fim
-        LAYER_ORDER.forEach(key => {
-            if (!saved.includes(key)) {
-                const row = container.querySelector(`.layer-control-row[data-layer="${key}"]`);
-                if (row) container.appendChild(row);
-            }
+        // Camadas novas (que não estavam salvas) entram logo abaixo da camada que as
+        // precede na ordem original
+        LAYER_ORDER.forEach((key, i) => {
+            if (saved.includes(key)) return;
+            const row = container.querySelector(`.layer-control-row[data-layer="${key}"]`);
+            if (!row) return;
+            const ant = i > 0 && container.querySelector(`.layer-control-row[data-layer="${LAYER_ORDER[i - 1]}"]`);
+            if (ant) ant.after(row); else container.prepend(row);
         });
     }
 
