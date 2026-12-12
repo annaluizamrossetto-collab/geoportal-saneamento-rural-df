@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261130_39">
+    <link rel="stylesheet" href="css/style.css?v=20261212_40">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -282,6 +282,21 @@
                             </div>
                         </div>
 
+                        <!-- Assentamentos e ocupações rurais: todas as fontes -->
+                        <div class="layer-control-row" data-layer="assent_ocup">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-assent-ocup" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Assentamentos e Ocupações Rurais (todas as fontes)</span>
+                            <span class="layer-symbol symbol-assent-ocup" title="Assentamentos, acampamentos, núcleos rurais e ocupações"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="assent_ocup" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="assent_ocup" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
                         <!-- 6. Ocupações Identificadas (Laranja) -->
                         <div class="layer-control-row has-sub" data-layer="ocupacoes">
                             <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -393,7 +408,9 @@
                             <li>IBGE – Censo Demográfico 2022 (setores censitários)</li>
                             <li>SGB/SIAGAS (Poços cadastrados)</li>
                             <li>SLU/DF (Papa-Entulhos)</li>
-                            <li>OpenStreetMap (dispositivos de drenagem)</li>
+                            <li>OpenStreetMap (dispositivos de drenagem, localidades e áreas residenciais)</li>
+                            <li>IBGE, malha de setores do Censo 2022 (aglomerados rurais, favelas e comunidades urbanas)</li>
+                            <li>SEDUH/IDE-DF: Áreas de Regularização, Setores Habitacionais, Parcelamentos Urbanos Isolados e Localidades (PDOT)</li>
                         </ul>
                         <button class="about-metodo-btn btn-open-metodologia"><i class="fa-solid fa-book-open"></i> Metodologia, limitações e como citar</button>
                     </div>
@@ -493,6 +510,7 @@
                         <option value="ra">Regiões Administrativas (RA)</option>
                         <option value="zona_rural">Zona Rural (Macrozona Rural)</option>
                         <option value="assentamentos">Assentamentos Rurais</option>
+                        <option value="assent_ocup">Assentamentos e Ocupações Rurais (todas as fontes)</option>
                         <option value="rede_agua_clip">Rede de Água (Zona Rural - Clip)</option>
                         <option value="rede_esgoto_clip">Rede de Esgoto (Zona Rural - Clip)</option>
                         <option value="saneamento_ra">Saneamento por RA (Censo 2022) — setores rurais</option>
@@ -699,6 +717,17 @@
                 <h3>5b. Complemento das Ocupações Identificadas</h3>
                 <p>A base de lotes ocupados foi cruzada com as edificações do mapeamento oficial do DF (camada <i>Edificação</i> da SEDUH/IDE-DF, restituições aerofotogramétricas de 2016 e 2023) na Zona Rural. Das 71.424 edificações, 97% já estavam dentro de algum lote. As 2.035 que ficavam fora de qualquer lote (com tolerância de cerca de 3 m), exceto as marcadas como destruídas, foram acrescentadas à camada <i>Ocupações Identificadas</i> com o contorno da própria edificação. Distâncias às redes e indicadores por setor já incluem o complemento. Construções posteriores a 2023 não aparecem, e parte do complemento pode ser galpão ou anexo.</p>
 
+                <h3>5d. Assentamentos e ocupações rurais (todas as fontes)</h3>
+                <p>A camada do INCRA traz só os 6 assentamentos de reforma agrária com parcelas georreferenciadas. Para identificar o máximo de assentamentos humanos da zona rural, regulares ou não, foram reunidas sete fontes, mantendo só o que toca a Macrozona Rural do PDOT:</p>
+                <ul>
+                    <li><b>INCRA / IDE-DF:</b> parcelas dos assentamentos de reforma agrária.</li>
+                    <li><b>IBGE, Censo 2022 (malha de setores):</b> aglomerados nomeados pelo IBGE (povoados, núcleos rurais, lugarejos, agrovilas de projetos de assentamento, acampamentos e aldeias), com moradores e domicílios, e as favelas e comunidades urbanas (ocupações irregulares) que ficam na zona rural.</li>
+                    <li><b>SEDUH / IDE-DF (PDOT):</b> Áreas de Regularização de Interesse Social (ARIS) e Específico (ARINE), Setores Habitacionais de Regularização e Parcelamentos Urbanos Isolados.</li>
+                    <li><b>SEDUH / IDE-DF (Localidades)</b> e <b>OpenStreetMap</b>: localidades com nome (pontos) e áreas residenciais mapeadas, quando não coincidem com nenhum polígono das fontes acima.</li>
+                    <li><b>Aglomerados de edificações sem identificação oficial:</b> agrupamentos de pelo menos 30 edificações da camada de ocupações, cada uma a até 40 m de outras (algoritmo DBSCAN, mínimo de 10 vizinhas), que não coincidem com nenhum assentamento, núcleo ou área de regularização. São candidatos a parcelamentos ou ocupações irregulares e precisam de verificação.</li>
+                </ul>
+                <p>Assentamentos federais conhecidos que ainda não têm polígono público (por exemplo, Pequeno William, Canaã, Antônio Júlio Nogueira e Oziel Alves I e III) aparecem como ponto ou pela agrovila do IBGE. O Acervo Fundiário do INCRA estava fora do ar durante a coleta (dezembro de 2026); os perímetros oficiais devem ser incorporados quando estiverem disponíveis.</p>
+
                 <h3>5c. Posição e qualidade dos polígonos de ocupação</h3>
                 <p>A camada <i>Ocupações Identificadas</i> junta duas origens: 54.962 lotes do cadastro do GDF (IDE-DF, com endereço) e 164.936 contornos de construções do <b>Google Open Buildings v3</b>, detectados por inteligência artificial em imagens de satélite, cada um com um índice de confiança (0,65 a 1). Três ajustes foram feitos:</p>
                 <ul>
@@ -734,6 +763,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261130_39"></script>
+    <script src="js/app.js?v=20261212_40"></script>
 </body>
 </html>

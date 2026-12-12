@@ -168,7 +168,8 @@ document.addEventListener('DOMContentLoaded', () => {
         saneamento_ra: 'paneSaneamento',
         pocos: 'panePocos',
         papa_entulho: 'panePapaEntulho',
-        drenagem: 'paneDrenagem'
+        drenagem: 'paneDrenagem',
+        assent_ocup: 'paneAssentOcup'
     };
     Object.values(PANE_OF).forEach(name => map.createPane(name));
 
@@ -190,6 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const canvasSaneamento = L.canvas({ pane: 'paneSaneamento', padding: 0.5 });
     const canvasPocos = L.canvas({ pane: 'panePocos', padding: 0.5, tolerance: 4 });
     const canvasDrenagem = L.canvas({ pane: 'paneDrenagem', padding: 0.5, tolerance: 4 });
+    const canvasAssentOcup = L.canvas({ pane: 'paneAssentOcup', padding: 0.5, tolerance: 4 });
 
     // -------------------------------------------------------------------------
     // 3. HACHURAS DIAGONAIS PARA A ZONA RURAL (BRANCAS/CLARAS COMO NO QGIS)
@@ -379,7 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
         'limite_df', 'drenagem', 'papa_entulho', 'pocos', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
-        'zona_rural', 'assentamentos', 'ocupacoes', 'ra', 'saneamento_ra'
+        'zona_rural', 'assentamentos', 'assent_ocup', 'ocupacoes', 'ra', 'saneamento_ra'
     ];
 
     const LAYER_INFO = {
@@ -388,6 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto da CAESB dentro da Zona Rural (PDOT).' },
         zona_rural:       { symbol: 'symbol-hatch',         desc: 'Macrozona rural do DF (PDOT).' },
         assentamentos:    { symbol: 'symbol-assentamentos', desc: 'Parcelas e lotes de assentamentos (INCRA).' },
+        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Todos os assentamentos humanos e ocupações identificados na zona rural, regulares ou não: reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização ARIS/ARINE, setores habitacionais e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
         ocupacoes:        { symbol: 'symbol-ocupacoes',     desc: 'Lotes ocupados mapeados no DF (base original) + 2.035 edificações do mapeamento da SEDUH (restituições 2016/2023) que estavam fora de qualquer lote, acrescentadas como complemento.' },
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
         rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Rede de água da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
@@ -539,7 +542,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ligadas.forEach(c => { c.checked = false; c.dispatchEvent(new Event('change')); });
                 } else {
                     const ids = religar && religar.length ? religar
-                        : ['chk-limite-df', 'chk-rede-agua-clip', 'chk-rede-esgoto-clip', 'chk-zona-rural', 'chk-assentamentos', 'chk-ocupacoes', 'chk-ra'];
+                        : ['chk-limite-df', 'chk-rede-agua-clip', 'chk-rede-esgoto-clip', 'chk-zona-rural', 'chk-assentamentos', 'chk-assent-ocup', 'chk-ocupacoes', 'chk-ra'];
                     ids.forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } });
                 }
                 atualizarBtnAll();
@@ -782,6 +785,9 @@ document.addEventListener('DOMContentLoaded', () => {
         await Promise.all([raPromise, ocupacoesPromise, assentamentosPromise, zonaRuralPromise,
                            esgotoPromise, aguaPromise, limitePromise]);
         loadOcupDist();  // distâncias das ocupações às redes (em segundo plano)
+        // Assentamentos e ocupações rurais (todas as fontes): ligada desde o início
+        const chkAO = document.getElementById('chk-assent-ocup');
+        if (chkAO && chkAO.checked) loadAssentOcupLayer().then(l => { if (l && chkAO.checked) { l.addTo(map); if (typeof applyLayerOrder === 'function') applyLayerOrder(); updateLegend(); } });
         if (tableSelect) renderAttributeTable(tableSelect.value);
     }
 
@@ -1708,7 +1714,8 @@ document.addEventListener('DOMContentLoaded', () => {
         saneamento_ra: 'chk-saneamento-ra',
         pocos: 'chk-pocos',
         papa_entulho: 'chk-papa-entulho',
-        drenagem: 'chk-drenagem'
+        drenagem: 'chk-drenagem',
+        assent_ocup: 'chk-assent-ocup'
     };
 
     // Camadas que só são baixadas quando o usuário liga (ou dá zoom)
@@ -1728,6 +1735,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saneamento_ra: () => loadSaneamentoLayer(),
         pocos: () => loadPocosLayer(),
         drenagem: () => loadDrenagemLayer(),
+        assent_ocup: () => loadAssentOcupLayer(),
         papa_entulho: () => loadLayer('papa_entulho', 'dados/PAPA_ENTULHOS_SLU.geojson', {
             pane: 'panePapaEntulho',
             defaultOn: false,
@@ -1850,7 +1858,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const avisoZona = filtroZona === 'todas' ? '' : `<div class="legend-filtro legend-ramp-title"><i class="fa-solid fa-filter"></i> Mostrando só a zona ${filtroZona} (Zona Rural do PDOT)</div>`;
         const html = avisoZona + getPanelOrder()
             .filter(key => layers[key] && map.hasLayer(layers[key]))
-            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'drenagem' ? drenagemLegendHtml() : `
+            .map(key => key === 'saneamento_ra' ? saneamentoLegendHtml() : key === 'ocupacoes' ? ocupLegendHtml() : key === 'pocos' ? pocosLegendHtml() : key === 'drenagem' ? drenagemLegendHtml() : key === 'assent_ocup' ? assentOcupLegendHtml() : `
                 <div class="legend-clean-item">
                     <span class="layer-symbol ${LAYER_INFO[key].symbol}"></span>
                     <span>${getLayerTitle(key)}</span>
@@ -2316,7 +2324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 15. IDENTIFICAÇÃO POR CLIQUE (respeita a ordem do painel)
     // -------------------------------------------------------------------------
     const CLICKABLE_LAYERS = new Set(['rede_agua_clip', 'rede_esgoto_clip', 'assentamentos', 'ocupacoes',
-                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'drenagem']);
+                                      'ra', 'rede_agua_full', 'rede_esgoto_full', 'saneamento_ra', 'pocos', 'drenagem', 'assent_ocup']);
 
     function findFeatureLayerAt(group, layerPoint) {
         const subs = group._layers;
@@ -2683,6 +2691,72 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div></div>`;
         }, { maxWidth: 320, minWidth: 260 });
         return layer;
+    }
+    // -------------------------------------------------------------------------
+    // 6l. ASSENTAMENTOS E OCUPAÇÕES RURAIS (todas as fontes)
+    //     gerado por UTILITÁRIOS\assentamentos\montar_camada.py
+    // -------------------------------------------------------------------------
+    const AO_GRUPOS = [
+        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#ca8a04', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)'] },
+        { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#dc2626', cats: ['Acampamento'] },
+        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#16a34a', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)'] },
+        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#7c3aed', cats: ['Aldeia / comunidade indígena'] },
+        { id: 'ir',   label: 'Favelas e ocupações irregulares',           color: '#be185d', cats: ['Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
+        { id: 'rg',   label: 'Áreas de regularização (ARIS/ARINE, setores habitacionais)', color: '#2563eb', cats: ['Área de regularização de interesse social (ARIS)', 'Área de regularização de interesse específico (ARINE)', 'Setor habitacional de regularização'] },
+        { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#0891b2', cats: ['Parcelamento urbano isolado (PUI)'] },
+        { id: 'osm',  label: 'Áreas residenciais / condomínios (OSM)',    color: '#64748b', cats: ['Área residencial / condomínio (OSM)'] },
+        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial', color: '#111827', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
+    ];
+    function aoGrupo(cat) { return AO_GRUPOS.find(g => g.cats.includes(cat)) || AO_GRUPOS[2]; }
+    async function loadAssentOcupLayer() {
+        const layer = await loadLayer('assent_ocup', 'dados/ASSENTAMENTOS_OCUPACOES_RURAIS.geojson', {
+            pane: 'paneAssentOcup',
+            renderer: canvasAssentOcup,
+            defaultOn: false,
+            style: f => {
+                const g = aoGrupo(f.properties.categoria);
+                const grande = f.properties.categoria === 'Setor habitacional de regularização';
+                return { pane: 'paneAssentOcup', renderer: canvasAssentOcup, color: g.color, weight: g.id === 'ni' ? 1.8 : 1.4,
+                         dashArray: g.dash || null, fillColor: g.id === 'ni' ? '#f472b6' : g.color,
+                         fillOpacity: grande ? 0.06 : (g.id === 'ni' ? 0.25 : 0.32), radius: 6 };
+            },
+            pointToLayer: (f, latlng) => L.circleMarker(latlng, { pane: 'paneAssentOcup', renderer: canvasAssentOcup, radius: 6,
+                color: '#ffffff', weight: 1.5, fillColor: aoGrupo(f.properties.categoria).color, fillOpacity: 0.95 })
+        });
+        if (layer) layer.bindPopup(l => {
+            const p = l.feature.properties || {}; const g = aoGrupo(p.categoria);
+            const linha = (r, v) => (v || v === 0) ? `<div class="gis-prop-row"><span class="gis-prop-label">${r}:</span><span class="gis-prop-value">${escapeHtml(v)}</span></div>` : '';
+            const num = v => (v || v === 0) ? Number(v).toLocaleString('pt-BR') : null;
+            return `<div class="gis-popup">
+                <div class="gis-popup-header" style="background:${g.color};">
+                    <i class="fa-solid fa-people-roof"></i>
+                    <div><h3>${escapeHtml(p.nome || 'Sem nome')}</h3><span class="gis-popup-header-sub">${escapeHtml(p.categoria)}</span></div>
+                </div>
+                <div class="gis-popup-body">
+                    ${linha('Situação', p.situacao_legal)}
+                    ${linha('Região Administrativa', p.ra)}
+                    ${linha('Área', p.area_ha ? Number(p.area_ha).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' ha' : null)}
+                    ${linha('Moradores (Censo 2022)', num(p.moradores_2022))}
+                    ${linha('Domicílios (Censo 2022)', num(p.domicilios_2022))}
+                    ${linha('Situação no IBGE', p.situacao_ibge)}
+                    ${linha('Parcelas', num(p.n_parcelas))}
+                    ${linha('Edificações no aglomerado', num(p.n_edificacoes))}
+                    ${linha('Setor habitacional', p.setor_habitacional)}
+                    ${linha('Fonte', p.fonte)}
+                    ${g.id === 'ni' ? '<div class="gis-popup-note">Concentração de edificações (a até 40 m umas das outras) que não coincide com nenhum assentamento, núcleo rural ou área de regularização das bases oficiais. Pode ser parcelamento irregular, condomínio, ocupação ou agrovila não cadastrada: precisa de verificação.</div>' : ''}
+                </div></div>`;
+        }, { maxWidth: 330, minWidth: 260 });
+        return layer;
+    }
+    function assentOcupLegendHtml() {
+        return `
+            <div class="legend-clean-item legend-block">
+                <span class="layer-symbol symbol-assent-ocup"></span>
+                <span>${getLayerTitle('assent_ocup')}</span>
+            </div>
+            <div class="legend-ramp">
+                ${AO_GRUPOS.map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.id === 'ni' ? '#f9c5df' : g.color};${g.id === 'ni' ? 'border:1.5px dashed #111827;' : ''}"></span>${g.label}</div>`).join('')}
+            </div>`;
     }
     function drenagemLegendHtml() {
         return `
