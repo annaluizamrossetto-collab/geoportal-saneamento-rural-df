@@ -1410,7 +1410,7 @@ body {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: radial-gradient(circle, #2563eb 55%, #ffffff 60%);
+    background: radial-gradient(circle, #111827 55%, #ffffff 60%);
     border: 1px solid rgba(255, 255, 255, 0.7);
     margin: 0 3px;
 }
@@ -1650,12 +1650,12 @@ body {
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: #15803d;
+    background: #78350f;
     border: 2px solid #ffffff;
 }
 
 .papa-icon {
-    background: #15803d;
+    background: #78350f;
     color: #ffffff;
     border: 2px solid #ffffff;
     border-radius: 50%;
@@ -1773,7 +1773,7 @@ body {
 }
 
 /* Dispositivos de drenagem */
-.symbol-drenagem { width: 12px; height: 12px; border-radius: 50%; background: #0891b2; border: 2px solid #ffffff; margin: 0 2px; }
+.symbol-drenagem { width: 12px; height: 12px; border-radius: 50%; background: #6d28d9; border: 2px solid #ffffff; margin: 0 2px; }
 
 /* Nomes das camadas e textos da legenda sem cortar (quebram em 2 linhas) */
 .layer-title { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
@@ -1829,4 +1829,4 @@ body[data-zona="urbana"] .zona-filtro button.ativo { background: #38bdf8; color:
 .symbol-naoident { width: 12px; height: 12px; border-radius: 50%; background: #be123c; border: 2px solid #ffffff; margin: 0 2px; }
 
 /* Assentamentos e ocupações rurais (todas as fontes) */
-.symbol-assent-ocup { width: 16px; height: 12px; border-radius: 2px; margin: 0 2px; background: linear-gradient(90deg, #ca8a04 0 25%, #dc2626 25% 50%, #16a34a 50% 75%, #be185d 75%); border: 1px solid #ffffff; }
+.symbol-assent-ocup { width: 16px; height: 12px; border-radius: 2px; margin: 0 2px; background: linear-gradient(90deg, #eab308 0 25%, #dc2626 25% 50%, #8b4513 50% 75%, #7f1d1d 75%); border: 1px solid #ffffff; }

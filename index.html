@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261212_40">
+    <link rel="stylesheet" href="css/style.css?v=20261213_43">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -268,19 +268,7 @@
                         </div>
 
                         <!-- 5. Assentamentos Rurais (Amarelo) -->
-                        <div class="layer-control-row" data-layer="assentamentos">
-                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
-                            <label class="switch-toggle">
-                                <input type="checkbox" id="chk-assentamentos" checked>
-                                <span class="slider-round"></span>
-                            </label>
-                            <span class="layer-title">Assentamentos Rurais</span>
-                            <span class="layer-symbol symbol-assentamentos" title="Polígonos amarelos"></span>
-                            <div class="row-actions">
-                                <button class="row-btn btn-zoom" data-zoom="assentamentos" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
-                                <button class="row-btn btn-dl" data-dl="assentamentos" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                        </div>
+
 
                         <!-- Assentamentos e ocupações rurais: todas as fontes -->
                         <div class="layer-control-row" data-layer="assent_ocup">
@@ -509,7 +497,6 @@
                     <select id="table-layer-select" class="custom-select">
                         <option value="ra">Regiões Administrativas (RA)</option>
                         <option value="zona_rural">Zona Rural (Macrozona Rural)</option>
-                        <option value="assentamentos">Assentamentos Rurais</option>
                         <option value="assent_ocup">Assentamentos e Ocupações Rurais (todas as fontes)</option>
                         <option value="rede_agua_clip">Rede de Água (Zona Rural - Clip)</option>
                         <option value="rede_esgoto_clip">Rede de Esgoto (Zona Rural - Clip)</option>
@@ -765,6 +752,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261212_42"></script>
+    <script src="js/app.js?v=20261213_43"></script>
 </body>
 </html>

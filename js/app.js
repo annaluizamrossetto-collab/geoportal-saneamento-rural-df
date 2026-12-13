@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261212b';
+    const DATA_VERSION = '20261213a';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -381,7 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
         'limite_df', 'drenagem', 'papa_entulho', 'pocos', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
-        'zona_rural', 'assentamentos', 'assent_ocup', 'ocupacoes', 'ra', 'saneamento_ra'
+        'zona_rural', 'assent_ocup', 'ocupacoes', 'ra', 'saneamento_ra'
     ];
 
     const LAYER_INFO = {
@@ -389,7 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_agua_clip:   { symbol: 'symbol-agua',          desc: 'Rede de água da CAESB dentro da Zona Rural (PDOT).' },
         rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto da CAESB dentro da Zona Rural (PDOT).' },
         zona_rural:       { symbol: 'symbol-hatch',         desc: 'Macrozona rural do DF (PDOT).' },
-        assentamentos:    { symbol: 'symbol-assentamentos', desc: 'Parcelas e lotes de assentamentos (INCRA).' },
         assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Assentamentos e ocupações de baixa renda ou em situação de vulnerabilidade na zona rural, regulares ou não (condomínios de média e alta renda foram retirados): reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização de interesse social (ARIS) e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
         ocupacoes:        { symbol: 'symbol-ocupacoes',     desc: 'Lotes ocupados mapeados no DF (base original) + 2.035 edificações do mapeamento da SEDUH (restituições 2016/2023) que estavam fora de qualquer lote, acrescentadas como complemento.' },
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
@@ -544,7 +543,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ligadas.forEach(c => { c.checked = false; c.dispatchEvent(new Event('change')); });
                 } else {
                     const ids = religar && religar.length ? religar
-                        : ['chk-limite-df', 'chk-rede-agua-clip', 'chk-rede-esgoto-clip', 'chk-zona-rural', 'chk-assentamentos', 'chk-assent-ocup', 'chk-ocupacoes', 'chk-ra'];
+                        : ['chk-limite-df', 'chk-rede-agua-clip', 'chk-rede-esgoto-clip', 'chk-zona-rural', 'chk-assent-ocup', 'chk-ocupacoes', 'chk-ra'];
                     ids.forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } });
                 }
                 atualizarBtnAll();
@@ -643,7 +642,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const ocupacoesPromise = loadOcupacoesLayer();
 
         // 3. Assentamentos Rurais (Amarelo Ouro #ffd700)
-        const assentamentosPromise = loadLayer('assentamentos', 'dados/ASSENTAMENTOS_RURAIS.geojson', {
+        // A camada antiga do INCRA (só 6 assentamentos) foi substituída pela camada
+        // 'Assentamentos e Ocupações Rurais', que já inclui essas parcelas.
+        const assentamentosPromise = Promise.resolve(null) && false && loadLayer('assentamentos', 'dados/ASSENTAMENTOS_RURAIS.geojson', {
             pane: 'paneAssentamentos',
             renderer: canvasAssentamentos,
             style: layerStyles.assentamentos,
@@ -835,7 +836,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const saneamentoState = { indicador: 'agua', nivel: 'ra', rural: true, urbana: false };
 
     // Paleta azul para soluções que não são "problema" (fossa séptica, poço): só mostram quanto é usado
-    const SANEAMENTO_AZUL = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'];
+    const SANEAMENTO_AZUL = ['#f8fafc', '#cbd5e1', '#94a3b8', '#475569', '#0f172a'];   // escala neutra (cinza): azul fica só para a rede de água
     function saneamentoColor(value, paleta) {
         if (value === null || value === undefined || isNaN(value)) return SANEAMENTO_SEM_DADO;
         const k = SANEAMENTO_CLASSES.findIndex(c => value < c.max);
@@ -1057,10 +1058,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     const OCUP_DETAIL_ZOOM = 15;
     const OCUP_DIST_CLASSES = [
-        { max: 100,      color: '#22c55e', label: 'Até 100 m (rede ao lado)' },
-        { max: 500,      color: '#fde047', label: '100 – 500 m' },
-        { max: 1000,     color: '#e879f9', label: '500 m – 1 km' },
-        { max: Infinity, color: '#7f1d1d', label: 'Mais de 1 km' }
+        { max: 100,      color: '#fef08a', label: 'Até 100 m (rede ao lado)' },
+        { max: 500,      color: '#fb923c', label: '100 – 500 m' },
+        { max: 1000,     color: '#e11d48', label: '500 m – 1 km' },
+        { max: Infinity, color: '#3f0713', label: 'Mais de 1 km' }
     ];
     let ocupPts = null;        // { n, mx, my (Web Mercator 0..1), lon, lat, bounds }
     let ocupDist = null;
@@ -1409,13 +1410,13 @@ document.addEventListener('DOMContentLoaded', () => {
     //     dados/POCOS_SIAGAS.geojson gerado por UTILITÁRIOS\censo2022\pocos_siagas.py
     // -------------------------------------------------------------------------
     const POCOS_USO = [
-        { label: 'Abastecimento doméstico / múltiplo', color: '#2563eb', test: u => /dom[ée]stico|m[úu]ltiplo|p[úu]blico/i.test(u || '') },
-        { label: 'Irrigação',                          color: '#16a34a', test: u => /irriga/i.test(u || '') },
-        { label: 'Industrial',                         color: '#9333ea', test: u => /industrial/i.test(u || '') },
+        { label: 'Abastecimento doméstico / múltiplo', color: '#111827', test: u => /dom[ée]stico|m[úu]ltiplo|p[úu]blico/i.test(u || '') },
+        { label: 'Irrigação',                          color: '#d946ef', test: u => /irriga/i.test(u || '') },
+        { label: 'Industrial',                         color: '#7c2d12', test: u => /industrial/i.test(u || '') },
         { label: 'Outros / sem uso / não informado',   color: '#6b7280', test: () => true }
     ];
     const POCOS_QUAL = [
-        { label: 'Dentro do VMP (cor e turbidez)', value: 'Dentro do VMP', color: '#16a34a' },
+        { label: 'Dentro do VMP (cor e turbidez)', value: 'Dentro do VMP', color: '#fde68a' },
         { label: 'Acima do VMP',                   value: 'Acima do VMP', color: '#dc2626' },
         { label: 'Sem dados de cor/turbidez',      value: 'Sem dados de cor/turbidez', color: '#9ca3af' }
     ];
@@ -1749,7 +1750,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const p = f.properties || {};
                 layer.bindPopup(`
                     <div class="gis-popup">
-                        <div class="gis-popup-header" style="background:#15803d;">
+                        <div class="gis-popup-header" style="background:#78350f;">
                             <i class="fa-solid fa-dumpster"></i>
                             <div><h3>Papa-Entulho nº ${escapeHtml(p.numero)}</h3><span class="gis-popup-header-sub">${escapeHtml(p.regiao)} • SLU/DF</span></div>
                         </div>
@@ -2408,7 +2409,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const x = ox + (r.left - box.left) * s, y = oy + (r.top - box.top) * s;
             if (el.classList.contains('papa-icon')) {
                 ctx.beginPath(); ctx.arc(x + r.width * s / 2, y + r.height * s / 2, r.width * s / 2, 0, 2 * Math.PI);
-                ctx.fillStyle = '#15803d'; ctx.fill(); ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
+                ctx.fillStyle = '#78350f'; ctx.fill(); ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
                 continue;
             }
             if (el.tagName === 'IMG' && (!el.complete || !el.naturalWidth)) continue;
@@ -2656,12 +2657,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // 6k. DISPOSITIVOS DE DRENAGEM (OpenStreetMap) — gerado por UTILITÁRIOS\drenagem_osm.py
     // -------------------------------------------------------------------------
     const DRENAGEM_TIPOS = [
-        { tipo: 'Bueiro / travessia de água sob via', color: '#0891b2', label: 'Bueiro / travessia sob via' },
-        { tipo: 'Canal de drenagem', color: '#7c3aed', label: 'Canal de drenagem' },
-        { tipo: 'Vala de drenagem', color: '#a16207', label: 'Vala de drenagem' },
-        { tipo: 'Bacia de detenção / retenção', color: '#be123c', label: 'Bacia de detenção / retenção' },
-        { tipo: 'Bacia de infiltração', color: '#15803d', label: 'Bacia de infiltração' },
-        { tipo: 'Poço de visita / boca de lobo pluvial', color: '#111827', label: 'Poço de visita / boca de lobo' }
+        { tipo: 'Bueiro / travessia de água sob via', color: '#6d28d9', label: 'Bueiro / travessia sob via' },
+        { tipo: 'Canal de drenagem', color: '#a78bfa', label: 'Canal de drenagem' },
+        { tipo: 'Vala de drenagem', color: '#3b0764', label: 'Vala de drenagem' },
+        { tipo: 'Bacia de detenção / retenção', color: '#c026d3', label: 'Bacia de detenção / retenção' },
+        { tipo: 'Bacia de infiltração', color: '#f0abfc', label: 'Bacia de infiltração' },
+        { tipo: 'Poço de visita / boca de lobo pluvial', color: '#1e1b4b', label: 'Poço de visita / boca de lobo' }
     ];
     function drenagemCor(t) { return (DRENAGEM_TIPOS.find(c => c.tipo === t) || { color: '#64748b' }).color; }
     async function loadDrenagemLayer() {
@@ -2699,15 +2700,15 @@ document.addEventListener('DOMContentLoaded', () => {
     //     gerado por UTILITÁRIOS\assentamentos\montar_camada.py
     // -------------------------------------------------------------------------
     const AO_GRUPOS = [
-        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#ca8a04', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)', 'Assentamento / acampamento'] },
-        { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#dc2626', cats: ['Acampamento'] },
-        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#16a34a', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)', 'Núcleo rural / localidade'] },
-        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#7c3aed', cats: ['Aldeia / comunidade indígena'] },
-        { id: 'ir',   label: 'Favelas e ocupações irregulares',           color: '#be185d', cats: ['Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
-        { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#2563eb', cats: ['Área de regularização de interesse social (ARIS)'] },
-        { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#0891b2', cats: ['Parcelamento urbano isolado (PUI)'] },
-        { id: 'osm',  label: 'Áreas residenciais de baixa renda (OSM)',    color: '#64748b', cats: ['Área residencial / condomínio (OSM)'] },
-        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial', color: '#111827', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
+        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#eab308', stroke: '#854d0e', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)', 'Assentamento / acampamento'] },
+        { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#dc2626', stroke: '#7f1d1d', cats: ['Acampamento'] },
+        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#8b4513', stroke: '#3b1d08', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)', 'Núcleo rural / localidade'] },
+        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#ec4899', stroke: '#831843', cats: ['Aldeia / comunidade indígena'] },
+        { id: 'ir',   label: 'Favelas e ocupações irregulares',           color: '#7f1d1d', stroke: '#450a0a', cats: ['Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
+        { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#e2e8f0', stroke: '#334155', cats: ['Área de regularização de interesse social (ARIS)'] },
+        { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#d4a373', stroke: '#7c4a1e', cats: ['Parcelamento urbano isolado (PUI)'] },
+        { id: 'osm',  label: 'Áreas residenciais de baixa renda (OSM)',   color: '#6b7280', stroke: '#1f2937', cats: ['Área residencial / condomínio (OSM)'] },
+        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial', color: '#111827', stroke: '#000000', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
     ];
     function aoGrupo(cat) { return AO_GRUPOS.find(g => g.cats.includes(cat)) || AO_GRUPOS[2]; }
     async function loadAssentOcupLayer() {
@@ -2718,9 +2719,9 @@ document.addEventListener('DOMContentLoaded', () => {
             style: f => {
                 const g = aoGrupo(f.properties.categoria);
                 const grande = f.properties.categoria === 'Setor habitacional de regularização';
-                return { pane: 'paneAssentOcup', renderer: canvasAssentOcup, color: g.color, weight: g.id === 'ni' ? 1.8 : 1.4,
-                         dashArray: g.dash || null, fillColor: g.id === 'ni' ? '#f472b6' : g.color,
-                         fillOpacity: grande ? 0.06 : (g.id === 'ni' ? 0.25 : 0.32), radius: 6 };
+                return { pane: 'paneAssentOcup', renderer: canvasAssentOcup, color: g.stroke || g.color, weight: g.id === 'ni' ? 1.8 : 1.4,
+                         dashArray: g.dash || null, fillColor: g.color,
+                         fillOpacity: grande ? 0.06 : (g.id === 'ni' ? 0.18 : (g.id === 'rg' ? 0.5 : 0.45)), radius: 6 };
             },
             pointToLayer: (f, latlng) => L.circleMarker(latlng, { pane: 'paneAssentOcup', renderer: canvasAssentOcup, radius: 6,
                 color: '#ffffff', weight: 1.5, fillColor: aoGrupo(f.properties.categoria).color, fillOpacity: 0.95 })
@@ -2730,7 +2731,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const linha = (r, v) => (v || v === 0) ? `<div class="gis-prop-row"><span class="gis-prop-label">${r}:</span><span class="gis-prop-value">${escapeHtml(v)}</span></div>` : '';
             const num = v => (v || v === 0) ? Number(v).toLocaleString('pt-BR') : null;
             return `<div class="gis-popup">
-                <div class="gis-popup-header" style="background:${g.color};">
+                <div class="gis-popup-header" style="background:${g.id === 'rg' ? '#334155' : g.color};">
                     <i class="fa-solid fa-people-roof"></i>
                     <div><h3>${escapeHtml(p.nome || 'Sem nome')}</h3><span class="gis-popup-header-sub">${escapeHtml(p.categoria)}</span></div>
                 </div>
@@ -2742,6 +2743,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha('Domicílios (Censo 2022)', num(p.domicilios_2022))}
                     ${linha('Situação no IBGE', p.situacao_ibge)}
                     ${linha('Parcelas', num(p.n_parcelas))}
+                    ${linha('Rede de água mais próxima (mediana das parcelas)', p.dist_agua_m != null ? fmtDist(p.dist_agua_m) : null)}
+                    ${linha('Rede de esgoto mais próxima (mediana das parcelas)', p.dist_esg_m != null ? fmtDist(p.dist_esg_m) : null)}
                     ${linha('Edificações no aglomerado', num(p.n_edificacoes))}
                     ${linha('Setor habitacional', p.setor_habitacional)}
                     ${linha('Renda média do responsável (setores, 2022)', p.renda_media_resp ? 'R$ ' + Number(p.renda_media_resp).toLocaleString('pt-BR') : null)}
@@ -2759,7 +2762,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span>${getLayerTitle('assent_ocup')}</span>
             </div>
             <div class="legend-ramp">
-                ${AO_GRUPOS.map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.id === 'ni' ? '#f9c5df' : g.color};${g.id === 'ni' ? 'border:1.5px dashed #111827;' : ''}"></span>${g.label}</div>`).join('')}
+                ${AO_GRUPOS.map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.id === 'ni' ? 'rgba(17,24,39,0.25)' : g.color};border:1.5px ${g.id === 'ni' ? 'dashed' : 'solid'} ${g.stroke || g.color};"></span>${g.label}</div>`).join('')}
             </div>`;
     }
     function drenagemLegendHtml() {
