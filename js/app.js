@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261213b';
+    const DATA_VERSION = '20261213c';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
