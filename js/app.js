@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261213a';
+    const DATA_VERSION = '20261213b';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -389,7 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_agua_clip:   { symbol: 'symbol-agua',          desc: 'Rede de água da CAESB dentro da Zona Rural (PDOT).' },
         rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto da CAESB dentro da Zona Rural (PDOT).' },
         zona_rural:       { symbol: 'symbol-hatch',         desc: 'Macrozona rural do DF (PDOT).' },
-        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Assentamentos e ocupações de baixa renda ou em situação de vulnerabilidade na zona rural, regulares ou não (condomínios de média e alta renda foram retirados): reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização de interesse social (ARIS) e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
+        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Assentamentos e ocupações de baixa renda ou em situação de vulnerabilidade na zona rural, regulares ou não (condomínios de média e alta renda foram retirados; áreas residenciais do OpenStreetMap e aglomerados de edificações aparecem como sem classificação de renda, com a renda média do setor censitário onde estão): reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização de interesse social (ARIS) e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
         ocupacoes:        { symbol: 'symbol-ocupacoes',     desc: 'Lotes ocupados mapeados no DF (base original) + 2.035 edificações do mapeamento da SEDUH (restituições 2016/2023) que estavam fora de qualquer lote, acrescentadas como complemento.' },
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
         rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Rede de água da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
@@ -2707,8 +2707,8 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'ir',   label: 'Favelas e ocupações irregulares',           color: '#7f1d1d', stroke: '#450a0a', cats: ['Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
         { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#e2e8f0', stroke: '#334155', cats: ['Área de regularização de interesse social (ARIS)'] },
         { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#d4a373', stroke: '#7c4a1e', cats: ['Parcelamento urbano isolado (PUI)'] },
-        { id: 'osm',  label: 'Áreas residenciais de baixa renda (OSM)',   color: '#6b7280', stroke: '#1f2937', cats: ['Área residencial / condomínio (OSM)'] },
-        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial', color: '#111827', stroke: '#000000', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
+        { id: 'osm',  label: 'Áreas residenciais sem classificação de renda (OSM)', color: '#6b7280', stroke: '#1f2937', cats: ['Área residencial / condomínio (OSM)', 'Área residencial sem classificação de renda (OSM)'] },
+        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial (renda não classificada)', color: '#111827', stroke: '#000000', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
     ];
     function aoGrupo(cat) { return AO_GRUPOS.find(g => g.cats.includes(cat)) || AO_GRUPOS[2]; }
     async function loadAssentOcupLayer() {
@@ -2747,9 +2747,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha('Rede de esgoto mais próxima (mediana das parcelas)', p.dist_esg_m != null ? fmtDist(p.dist_esg_m) : null)}
                     ${linha('Edificações no aglomerado', num(p.n_edificacoes))}
                     ${linha('Setor habitacional', p.setor_habitacional)}
-                    ${linha('Renda média do responsável (setores, 2022)', p.renda_media_resp ? 'R$ ' + Number(p.renda_media_resp).toLocaleString('pt-BR') : null)}
+                    ${linha((g.id === 'osm' || g.id === 'ni') ? 'Renda média do responsável no setor censitário onde está (Censo 2022)' : 'Renda média do responsável (setores, 2022)', p.renda_media_resp ? 'R$ ' + Number(p.renda_media_resp).toLocaleString('pt-BR') : ((g.id === 'osm' || g.id === 'ni') ? 'sem dado no Censo' : null))}
+                    ${linha('Setor(es) censitário(s)', p.setores_censo)}
                     ${linha('Fonte', p.fonte)}
                     ${p.geometria ? '<div class="gis-popup-note">A fonte traz só um ponto; o contorno foi estimado pelas ocupações mapeadas em volta dele.</div>' : ''}
+                    ${(g.id === 'osm' || g.id === 'ni') ? '<div class="gis-popup-note"><b>Renda não classificada.</b> A fonte não informa quem mora aqui. A renda mostrada é a média de todo o setor censitário onde a área está, que pode incluir outras ocupações; não confirma que a área seja de baixa renda.</div>' : ''}
                     ${g.id === 'ni' ? '<div class="gis-popup-note">Concentração de edificações (a até 40 m umas das outras) que não coincide com nenhum assentamento, núcleo rural ou área de regularização das bases oficiais. Pode ser parcelamento irregular, condomínio, ocupação ou agrovila não cadastrada: precisa de verificação.</div>' : ''}
                 </div></div>`;
         }, { maxWidth: 330, minWidth: 260 });
