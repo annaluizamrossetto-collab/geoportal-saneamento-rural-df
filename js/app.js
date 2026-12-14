@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261214d';
+    const DATA_VERSION = '20261214e';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -2715,7 +2715,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#ffbf00', stroke: '#ffbf00', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)', 'Assentamento / acampamento'] },
         { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#d10030', stroke: '#ff5c7a', cats: ['Acampamento'] },
         { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#ff00d0', stroke: '#ff00d0', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)', 'Núcleo rural / localidade'] },
-        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#9150ff', stroke: '#b996ff', cats: ['Aldeia / comunidade indígena'] },
+        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#9150ff', stroke: '#b996ff', cats: ['Aldeia / comunidade indígena', 'Comunidade quilombola'] },
         { id: 'ir',   label: 'Comunidades urbanas e ocupações irregulares', color: '#ff8fc8', stroke: '#ffd1e8', cats: ['Comunidade urbana (ocupação irregular)', 'Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
         { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#e5e7eb', stroke: '#ffffff', cats: ['Área de regularização de interesse social (ARIS)'] },
         { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#8a5a2b', stroke: '#e0b07a', cats: ['Parcelamento urbano isolado (PUI)'] },

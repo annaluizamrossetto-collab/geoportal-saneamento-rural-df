@@ -705,7 +705,7 @@
                 <p>A camada do INCRA traz só os 6 assentamentos de reforma agrária com parcelas georreferenciadas. Para identificar o máximo de assentamentos humanos da zona rural, regulares ou não, foram reunidas sete fontes, mantendo só o que está dentro ou parcialmente dentro da Macrozona Rural do PDOT (áreas que apenas encostam no limite, com menos de 10% da área na zona rural, foram retiradas: 25 ARIS urbanas, como Itapoã I, Estrutural e Sol Nascente, e o Acampamento Che Guevara):</p>
                 <ul>
                     <li><b>INCRA / IDE-DF:</b> parcelas dos assentamentos de reforma agrária.</li>
-                    <li><b>IBGE, Censo 2022 (malha de setores):</b> aglomerados nomeados pelo IBGE (povoados, núcleos rurais, lugarejos, agrovilas de projetos de assentamento, acampamentos e aldeias), com moradores e domicílios, e as comunidades urbanas (ocupações irregulares) que ficam na zona rural.</li>
+                    <li><b>IBGE, Censo 2022 (malha de setores):</b> aglomerados nomeados pelo IBGE (povoados, núcleos rurais, lugarejos, agrovilas de projetos de assentamento, acampamentos e aldeias), com moradores e domicílios, e as comunidades urbanas (ocupações irregulares) que ficam na zona rural. <b>Os contornos são os dos próprios setores censitários</b> (setores com o mesmo nome de aglomerado unidos), sem ajuste: seguem ruas, estradas e cursos d'água usados pelo recenseador, e não o contorno das casas, por isso podem incluir chácaras e vegetação em volta. A classificação segue primeiro os códigos oficiais do setor (situação: povoado, núcleo rural, lugarejo; tipo: comunidade urbana, alojamento/acampamento, agrupamento indígena, agrovila do PA, agrupamento quilombola); o nome só decide quando o código não indica o tipo de ocupação (por exemplo, "Núcleo Rural", "Assentamento", "Acampamento"). Áreas chamadas de assentamento cujos setores o IBGE classificou como alojamento/acampamento aparecem como "Assentamento / acampamento"; os projetos de assentamento do INCRA sem parcelas georreferenciadas (Terra Prometida, Pequeno William, Oziel Alves, Canaã, Antônio Júlio Nogueira) aparecem como assentamento.</li>
                     <li><b>SEDUH / IDE-DF (PDOT):</b> Áreas de Regularização de Interesse Social (ARIS) e Parcelamentos Urbanos Isolados.</li>
                     <li><b>SEDUH / IDE-DF (Localidades)</b> e <b>OpenStreetMap</b>: localidades com nome (pontos) e áreas residenciais mapeadas, quando não coincidem com nenhum polígono das fontes acima.</li>
                     <li><b>Aglomerados de edificações sem identificação oficial:</b> agrupamentos de pelo menos 30 edificações da camada de ocupações, cada uma a até 40 m de outras (algoritmo DBSCAN, mínimo de 10 vizinhas), que não coincidem com nenhum assentamento, núcleo ou área de regularização. São candidatos a parcelamentos ou ocupações irregulares e precisam de verificação.</li>
@@ -750,6 +750,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261214_48"></script>
+    <script src="js/app.js?v=20261214_49"></script>
 </body>
 </html>
