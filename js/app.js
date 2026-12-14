@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261214a';
+    const DATA_VERSION = '20261214b';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -2688,6 +2688,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha('Curso d\'água / nome', p.nome)}
                     ${linha('Zona', p.zona)}
                     ${linha('Região Administrativa', p.ra)}
+                    ${linha('Parte dentro da zona rural', (p.pct_zona_rural != null && p.pct_zona_rural < 100) ? p.pct_zona_rural + '% da área' : null)}
                     ${linha('Dimensão', p.dimensao)}
                     ${url ? `<div class="gis-prop-row"><span class="gis-prop-label">Objeto no OSM:</span><span class="gis-prop-value"><a href="${url}" target="_blank" rel="noopener">${escapeHtml(id)}</a></span></div>` : ''}
                     <div class="gis-popup-note">Mapeamento colaborativo (© colaboradores do OpenStreetMap, ODbL). Não é o cadastro oficial da NOVACAP e não cobre todos os dispositivos, como bocas de lobo e galerias.</div>
@@ -2748,7 +2749,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha('Edificações no aglomerado', num(p.n_edificacoes))}
                     ${linha('Setor habitacional', p.setor_habitacional)}
                     ${linha((g.id === 'osm' || g.id === 'ni') ? 'Renda média do responsável no setor censitário onde está (Censo 2022)' : 'Renda média do responsável (setores, 2022)', p.renda_media_resp ? 'R$ ' + Number(p.renda_media_resp).toLocaleString('pt-BR') : ((g.id === 'osm' || g.id === 'ni') ? 'sem dado no Censo' : null))}
-                    ${linha('Setor(es) censitário(s)', p.setores_censo)}
+                    ${(() => { if (!p.setores_censo) return ''; const ss = String(p.setores_censo).split(';').map(x => x.trim()).filter(Boolean);
+                        if (ss.length <= 3) return linha('Setor(es) censitário(s)', ss.join('; '));
+                        return `<div class="gis-prop-row"><span class="gis-prop-label">Setores censitários (${ss.length}):</span><span class="gis-prop-value">${ss.slice(0, 3).map(escapeHtml).join(';<br>')}<details><summary style="cursor:pointer;color:#2563eb;">+ ${ss.length - 3} setores (área urbana densa: o IBGE divide em setores de ~300 a 500 domicílios)</summary>${ss.slice(3).map(escapeHtml).join(';<br>')}</details></span></div>`; })()}
                     ${linha('Fonte', p.fonte)}
                     ${p.tambem_identificado ? '<div class="gis-popup-note"><b>Também identificado como:</b> ' + escapeHtml(p.tambem_identificado).split(' | ').join('<br>') + '<br>As fontes descrevem o mesmo lugar; ficou um só contorno.</div>' : ''}
                     ${p.recortado ? '<div class="gis-popup-note">' + escapeHtml(p.recortado) + ' (sobreposição com outra fonte).</div>' : ''}
@@ -2766,7 +2769,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span>${getLayerTitle('assent_ocup')}</span>
             </div>
             <div class="legend-ramp">
-                ${AO_GRUPOS.map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.id === 'ni' ? 'rgba(17,24,39,0.25)' : g.color};border:1.5px ${g.id === 'ni' ? 'dashed' : 'solid'} ${g.stroke || g.color};"></span>${g.label}</div>`).join('')}
+                ${AO_GRUPOS.filter(g => g.id !== 'rg').map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.id === 'ni' ? 'rgba(17,24,39,0.25)' : g.color};border:1.5px ${g.id === 'ni' ? 'dashed' : 'solid'} ${g.stroke || g.color};"></span>${g.label}</div>`).join('')}
             </div>`;
     }
     function drenagemLegendHtml() {
