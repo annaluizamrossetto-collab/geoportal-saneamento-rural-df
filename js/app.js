@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261214c';
+    const DATA_VERSION = '20261214d';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -2754,6 +2754,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha('Moradores (Censo 2022)', num(p.moradores_2022))}
                     ${linha('Domicílios (Censo 2022)', num(p.domicilios_2022))}
                     ${linha('Situação no IBGE', p.situacao_ibge)}
+                    ${linha('Tipo de setor no IBGE', p.tipo_setor_ibge)}
                     ${linha('Parcelas', num(p.n_parcelas))}
                     ${linha('Rede de água mais próxima (mediana das parcelas)', p.dist_agua_m != null ? fmtDist(p.dist_agua_m) : null)}
                     ${linha('Rede de esgoto mais próxima (mediana das parcelas)', p.dist_esg_m != null ? fmtDist(p.dist_esg_m) : null)}
