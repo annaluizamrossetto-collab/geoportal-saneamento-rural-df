@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261213c';
+    const DATA_VERSION = '20261214a';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -2750,6 +2750,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${linha((g.id === 'osm' || g.id === 'ni') ? 'Renda média do responsável no setor censitário onde está (Censo 2022)' : 'Renda média do responsável (setores, 2022)', p.renda_media_resp ? 'R$ ' + Number(p.renda_media_resp).toLocaleString('pt-BR') : ((g.id === 'osm' || g.id === 'ni') ? 'sem dado no Censo' : null))}
                     ${linha('Setor(es) censitário(s)', p.setores_censo)}
                     ${linha('Fonte', p.fonte)}
+                    ${p.tambem_identificado ? '<div class="gis-popup-note"><b>Também identificado como:</b> ' + escapeHtml(p.tambem_identificado).split(' | ').join('<br>') + '<br>As fontes descrevem o mesmo lugar; ficou um só contorno.</div>' : ''}
+                    ${p.recortado ? '<div class="gis-popup-note">' + escapeHtml(p.recortado) + ' (sobreposição com outra fonte).</div>' : ''}
                     ${p.geometria ? '<div class="gis-popup-note">A fonte traz só um ponto; o contorno foi estimado pelas ocupações mapeadas em volta dele.</div>' : ''}
                     ${(g.id === 'osm' || g.id === 'ni') ? '<div class="gis-popup-note"><b>Renda não classificada.</b> A fonte não informa quem mora aqui. A renda mostrada é a média de todo o setor censitário onde a área está, que pode incluir outras ocupações; não confirma que a área seja de baixa renda.</div>' : ''}
                     ${g.id === 'ni' ? '<div class="gis-popup-note">Concentração de edificações (a até 40 m umas das outras) que não coincide com nenhum assentamento, núcleo rural ou área de regularização das bases oficiais. Pode ser parcelamento irregular, condomínio, ocupação ou agrovila não cadastrada: precisa de verificação.</div>' : ''}
