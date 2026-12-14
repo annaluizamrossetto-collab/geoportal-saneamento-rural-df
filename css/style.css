@@ -1829,4 +1829,4 @@ body[data-zona="urbana"] .zona-filtro button.ativo { background: #38bdf8; color:
 .symbol-naoident { width: 12px; height: 12px; border-radius: 50%; background: #be123c; border: 2px solid #ffffff; margin: 0 2px; }
 
 /* Assentamentos e ocupações rurais (todas as fontes) */
-.symbol-assent-ocup { width: 16px; height: 12px; border-radius: 2px; margin: 0 2px; background: linear-gradient(90deg, #ffbf00 0 25%, #d10030 25% 50%, #ff00d0 50% 75%, #ff8fc8 75%); border: 1px solid #ffffff; }
+.symbol-assent-ocup { width: 16px; height: 12px; border-radius: 2px; margin: 0 2px; background: linear-gradient(90deg, #ffc400 0 25%, #e0003c 25% 50%, #ff00ff 50% 75%, #a000ff 75%); border: 1px solid #ffffff; }
