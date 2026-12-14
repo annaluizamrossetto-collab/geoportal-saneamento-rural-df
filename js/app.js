@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const DATA_VERSION = '20261214b';
+    const DATA_VERSION = '20261214c';
     const raLayerByFeature = new Map();
     const layers = {};
     const rawLayerData = {};
@@ -381,7 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     const LAYER_ORDER = [
         'limite_df', 'drenagem', 'papa_entulho', 'pocos', 'rede_agua_clip', 'rede_agua_full', 'rede_esgoto_clip', 'rede_esgoto_full',
-        'zona_rural', 'assent_ocup', 'ocupacoes', 'ra', 'saneamento_ra'
+        'assent_ocup', 'zona_rural', 'ocupacoes', 'ra', 'saneamento_ra'
     ];
 
     const LAYER_INFO = {
@@ -389,7 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rede_agua_clip:   { symbol: 'symbol-agua',          desc: 'Rede de água da CAESB dentro da Zona Rural (PDOT).' },
         rede_esgoto_clip: { symbol: 'symbol-esgoto',        desc: 'Rede de esgoto da CAESB dentro da Zona Rural (PDOT).' },
         zona_rural:       { symbol: 'symbol-hatch',         desc: 'Macrozona rural do DF (PDOT).' },
-        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Assentamentos e ocupações de baixa renda ou em situação de vulnerabilidade na zona rural, regulares ou não (condomínios de média e alta renda foram retirados; áreas residenciais do OpenStreetMap e aglomerados de edificações aparecem como sem classificação de renda, com a renda média do setor censitário onde estão): reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, favelas e ocupações irregulares (IBGE), áreas de regularização de interesse social (ARIS) e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
+        assent_ocup:      { symbol: 'symbol-assent-ocup',   desc: 'Assentamentos e ocupações de baixa renda ou em situação de vulnerabilidade na zona rural, regulares ou não (condomínios de média e alta renda foram retirados; áreas residenciais do OpenStreetMap e aglomerados de edificações aparecem como sem classificação de renda, com a renda média do setor censitário onde estão): reforma agrária (INCRA e agrovilas do IBGE), acampamentos, núcleos rurais, povoados e lugarejos (IBGE, Censo 2022), aldeias, comunidades urbanas e ocupações irregulares (IBGE), áreas de regularização de interesse social (ARIS) e parcelamentos urbanos isolados (PDOT/SEDUH), localidades (SEDUH e OpenStreetMap) e aglomerados de edificações sem identificação oficial detectados na base de ocupações.' },
         ocupacoes:        { symbol: 'symbol-ocupacoes',     desc: 'Lotes ocupados mapeados no DF (base original) + 2.035 edificações do mapeamento da SEDUH (restituições 2016/2023) que estavam fora de qualquer lote, acrescentadas como complemento.' },
         ra:               { symbol: 'symbol-ra',            desc: 'Polígonos das 35 RAs com link para as monografias.' },
         rede_agua_full:   { symbol: 'symbol-agua-full',     desc: 'Rede de água da CAESB fora da Zona Rural (áreas urbanas). Ligada junto com a rural, mostra o DF inteiro.' },
@@ -458,6 +458,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const ant = i > 0 && container.querySelector(`.layer-control-row[data-layer="${LAYER_ORDER[i - 1]}"]`);
             if (ant) ant.after(row); else container.prepend(row);
         });
+        // Migração única: a hachura da zona rural ficava por cima dos assentamentos e apagava as cores
+        try {
+            if (!localStorage.getItem('geoportal_migr_assent_acima')) {
+                const ao = container.querySelector('.layer-control-row[data-layer="assent_ocup"]');
+                const zr = container.querySelector('.layer-control-row[data-layer="zona_rural"]');
+                if (ao && zr) zr.before(ao);
+                localStorage.setItem('geoportal_migr_assent_acima', '1');
+            }
+        } catch (err) { /* sem localStorage */ }
     }
 
     function resetLayerOrder() {
@@ -2700,16 +2709,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // 6l. ASSENTAMENTOS E OCUPAÇÕES RURAIS (todas as fontes)
     //     gerado por UTILITÁRIOS\assentamentos\montar_camada.py
     // -------------------------------------------------------------------------
+    // Cores fortes, para contrastar com a imagem de satélite; nenhuma repete as redes de água (azul),
+    // esgoto (verde) nem o laranja das ocupações (distâncias OKLab conferidas, mínimo ~15 entre pares)
     const AO_GRUPOS = [
-        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#eab308', stroke: '#854d0e', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)', 'Assentamento / acampamento'] },
-        { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#dc2626', stroke: '#7f1d1d', cats: ['Acampamento'] },
-        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#8b4513', stroke: '#3b1d08', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)', 'Núcleo rural / localidade'] },
-        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#ec4899', stroke: '#831843', cats: ['Aldeia / comunidade indígena'] },
-        { id: 'ir',   label: 'Favelas e ocupações irregulares',           color: '#7f1d1d', stroke: '#450a0a', cats: ['Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
-        { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#e2e8f0', stroke: '#334155', cats: ['Área de regularização de interesse social (ARIS)'] },
-        { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#d4a373', stroke: '#7c4a1e', cats: ['Parcelamento urbano isolado (PUI)'] },
-        { id: 'osm',  label: 'Áreas residenciais sem classificação de renda (OSM)', color: '#6b7280', stroke: '#1f2937', cats: ['Área residencial / condomínio (OSM)', 'Área residencial sem classificação de renda (OSM)'] },
-        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial (renda não classificada)', color: '#111827', stroke: '#000000', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '4 3' }
+        { id: 'ra',   label: 'Reforma agrária: assentamentos e agrovilas', color: '#ffbf00', stroke: '#ffbf00', cats: ['Assentamento de reforma agrária (INCRA)', 'Agrovila de projeto de assentamento', 'Assentamento', 'Assentamento / acampamento (ponto)', 'Assentamento / acampamento'] },
+        { id: 'ac',   label: 'Acampamentos (luta pela terra)',            color: '#d10030', stroke: '#ff5c7a', cats: ['Acampamento'] },
+        { id: 'nr',   label: 'Núcleos rurais, povoados e lugarejos',      color: '#ff00d0', stroke: '#ff00d0', cats: ['Núcleo rural / colônia agrícola', 'Povoado', 'Lugarejo', 'Aglomerado rural', 'Núcleo rural (empresa/agrovila)', 'Núcleo rural / localidade (ponto)', 'Núcleo rural / localidade'] },
+        { id: 'in',   label: 'Aldeias e comunidades indígenas',           color: '#9150ff', stroke: '#b996ff', cats: ['Aldeia / comunidade indígena'] },
+        { id: 'ir',   label: 'Comunidades urbanas e ocupações irregulares', color: '#ff8fc8', stroke: '#ffd1e8', cats: ['Comunidade urbana (ocupação irregular)', 'Favela ou comunidade urbana (ocupação irregular)', 'Ocupação irregular', 'Ocupação irregular (ponto)'] },
+        { id: 'rg',   label: 'Áreas de regularização de interesse social (ARIS)', color: '#e5e7eb', stroke: '#ffffff', cats: ['Área de regularização de interesse social (ARIS)'] },
+        { id: 'pui',  label: 'Parcelamentos urbanos isolados (PUI)',      color: '#8a5a2b', stroke: '#e0b07a', cats: ['Parcelamento urbano isolado (PUI)'] },
+        { id: 'osm',  label: 'Áreas residenciais sem classificação de renda (OSM)', color: '#e5e7eb', stroke: '#ffffff', cats: ['Área residencial / condomínio (OSM)', 'Área residencial sem classificação de renda (OSM)'] },
+        { id: 'ni',   label: 'Aglomerados de edificações sem identificação oficial (renda não classificada)', color: '#111111', stroke: '#ffffff', cats: ['Aglomerado de edificações sem identificação oficial'], dash: '5 4' }
     ];
     function aoGrupo(cat) { return AO_GRUPOS.find(g => g.cats.includes(cat)) || AO_GRUPOS[2]; }
     async function loadAssentOcupLayer() {
@@ -2720,9 +2731,9 @@ document.addEventListener('DOMContentLoaded', () => {
             style: f => {
                 const g = aoGrupo(f.properties.categoria);
                 const grande = f.properties.categoria === 'Setor habitacional de regularização';
-                return { pane: 'paneAssentOcup', renderer: canvasAssentOcup, color: g.stroke || g.color, weight: g.id === 'ni' ? 1.8 : 1.4,
+                return { pane: 'paneAssentOcup', renderer: canvasAssentOcup, color: g.stroke || g.color, weight: 2.2, opacity: 1,
                          dashArray: g.dash || null, fillColor: g.color,
-                         fillOpacity: grande ? 0.06 : (g.id === 'ni' ? 0.18 : (g.id === 'rg' ? 0.5 : 0.45)), radius: 6 };
+                         fillOpacity: grande ? 0.06 : (g.id === 'ni' ? 0.45 : (g.id === 'osm' ? 0.5 : 0.62)), radius: 6 };
             },
             pointToLayer: (f, latlng) => L.circleMarker(latlng, { pane: 'paneAssentOcup', renderer: canvasAssentOcup, radius: 6,
                 color: '#ffffff', weight: 1.5, fillColor: aoGrupo(f.properties.categoria).color, fillOpacity: 0.95 })
@@ -2732,7 +2743,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const linha = (r, v) => (v || v === 0) ? `<div class="gis-prop-row"><span class="gis-prop-label">${r}:</span><span class="gis-prop-value">${escapeHtml(v)}</span></div>` : '';
             const num = v => (v || v === 0) ? Number(v).toLocaleString('pt-BR') : null;
             return `<div class="gis-popup">
-                <div class="gis-popup-header" style="background:${g.id === 'rg' ? '#334155' : g.color};">
+                <div class="gis-popup-header" style="background:${['osm', 'rg', 'ir'].includes(g.id) ? '#475569' : g.color};">
                     <i class="fa-solid fa-people-roof"></i>
                     <div><h3>${escapeHtml(p.nome || 'Sem nome')}</h3><span class="gis-popup-header-sub">${escapeHtml(p.categoria)}</span></div>
                 </div>
@@ -2769,7 +2780,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span>${getLayerTitle('assent_ocup')}</span>
             </div>
             <div class="legend-ramp">
-                ${AO_GRUPOS.filter(g => g.id !== 'rg').map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.id === 'ni' ? 'rgba(17,24,39,0.25)' : g.color};border:1.5px ${g.id === 'ni' ? 'dashed' : 'solid'} ${g.stroke || g.color};"></span>${g.label}</div>`).join('')}
+                ${AO_GRUPOS.filter(g => g.id !== 'rg').map(g => `<div class="legend-ramp-row"><span class="legend-swatch" style="background:${g.color};border:2px ${g.id === 'ni' ? 'dashed' : 'solid'} ${g.id === 'osm' || g.id === 'ni' ? '#475569' : (g.stroke || g.color)};"></span>${g.label}</div>`).join('')}
             </div>`;
     }
     function drenagemLegendHtml() {

@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Custom WebGIS CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261213_43">
+    <link rel="stylesheet" href="css/style.css?v=20261214_47">
 </head>
 <body>
     <!-- Top Navbar Minimalista (Sem campo de busca de RA e sem texto PIBIC) -->
@@ -252,24 +252,6 @@
                                 <button class="row-btn btn-dl" data-dl="rede_esgoto_full" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
                             </div>
                         </div>
-                        <!-- 4. Zona Rural (Apenas Hachuras Diagonais) -->
-                        <div class="layer-control-row" data-layer="zona_rural">
-                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
-                            <label class="switch-toggle">
-                                <input type="checkbox" id="chk-zona-rural" checked>
-                                <span class="slider-round"></span>
-                            </label>
-                            <span class="layer-title">Zona Rural</span>
-                            <span class="layer-symbol symbol-hatch" title="Hachuras diagonais"></span>
-                            <div class="row-actions">
-                                <button class="row-btn btn-zoom" data-zoom="zona_rural" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
-                                <button class="row-btn btn-dl" data-dl="zona_rural" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                        </div>
-
-                        <!-- 5. Assentamentos Rurais (Amarelo) -->
-
-
                         <!-- Assentamentos e ocupações rurais: todas as fontes -->
                         <div class="layer-control-row" data-layer="assent_ocup">
                             <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
@@ -282,6 +264,21 @@
                             <div class="row-actions">
                                 <button class="row-btn btn-zoom" data-zoom="assent_ocup" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
                                 <button class="row-btn btn-dl" data-dl="assent_ocup" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- 4. Zona Rural (Apenas Hachuras Diagonais) -->
+                        <div class="layer-control-row" data-layer="zona_rural">
+                            <span class="drag-handle" title="Arrastar para reordenar"><i class="fa-solid fa-grip-vertical"></i></span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" id="chk-zona-rural" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                            <span class="layer-title">Zona Rural</span>
+                            <span class="layer-symbol symbol-hatch" title="Hachuras diagonais"></span>
+                            <div class="row-actions">
+                                <button class="row-btn btn-zoom" data-zoom="zona_rural" title="Aproximar"><i class="fa-solid fa-crosshairs"></i></button>
+                                <button class="row-btn btn-dl" data-dl="zona_rural" title="Baixar Shapefile"><i class="fa-solid fa-download"></i></button>
                             </div>
                         </div>
 
@@ -397,7 +394,7 @@
                             <li>SGB/SIAGAS (Poços cadastrados)</li>
                             <li>SLU/DF (Papa-Entulhos)</li>
                             <li>OpenStreetMap (dispositivos de drenagem, localidades e áreas residenciais)</li>
-                            <li>IBGE, malha de setores do Censo 2022 (aglomerados rurais, favelas e comunidades urbanas)</li>
+                            <li>IBGE, malha de setores do Censo 2022 (aglomerados rurais e comunidades urbanas)</li>
                             <li>SEDUH/IDE-DF: Áreas de Regularização, Setores Habitacionais, Parcelamentos Urbanos Isolados e Localidades (PDOT)</li>
                         </ul>
                         <button class="about-metodo-btn btn-open-metodologia"><i class="fa-solid fa-book-open"></i> Metodologia, limitações e como citar</button>
@@ -708,13 +705,13 @@
                 <p>A camada do INCRA traz só os 6 assentamentos de reforma agrária com parcelas georreferenciadas. Para identificar o máximo de assentamentos humanos da zona rural, regulares ou não, foram reunidas sete fontes, mantendo só o que está dentro ou parcialmente dentro da Macrozona Rural do PDOT (áreas que apenas encostam no limite, com menos de 10% da área na zona rural, foram retiradas: 25 ARIS urbanas, como Itapoã I, Estrutural e Sol Nascente, e o Acampamento Che Guevara):</p>
                 <ul>
                     <li><b>INCRA / IDE-DF:</b> parcelas dos assentamentos de reforma agrária.</li>
-                    <li><b>IBGE, Censo 2022 (malha de setores):</b> aglomerados nomeados pelo IBGE (povoados, núcleos rurais, lugarejos, agrovilas de projetos de assentamento, acampamentos e aldeias), com moradores e domicílios, e as favelas e comunidades urbanas (ocupações irregulares) que ficam na zona rural.</li>
+                    <li><b>IBGE, Censo 2022 (malha de setores):</b> aglomerados nomeados pelo IBGE (povoados, núcleos rurais, lugarejos, agrovilas de projetos de assentamento, acampamentos e aldeias), com moradores e domicílios, e as comunidades urbanas (ocupações irregulares) que ficam na zona rural.</li>
                     <li><b>SEDUH / IDE-DF (PDOT):</b> Áreas de Regularização de Interesse Social (ARIS) e Parcelamentos Urbanos Isolados.</li>
                     <li><b>SEDUH / IDE-DF (Localidades)</b> e <b>OpenStreetMap</b>: localidades com nome (pontos) e áreas residenciais mapeadas, quando não coincidem com nenhum polígono das fontes acima.</li>
                     <li><b>Aglomerados de edificações sem identificação oficial:</b> agrupamentos de pelo menos 30 edificações da camada de ocupações, cada uma a até 40 m de outras (algoritmo DBSCAN, mínimo de 10 vizinhas), que não coincidem com nenhum assentamento, núcleo ou área de regularização. São candidatos a parcelamentos ou ocupações irregulares e precisam de verificação.</li>
                 </ul>
-                <p><b>Foco em baixa renda.</b> Como o estudo trata de assentamentos e ocupações de pessoas de baixa renda ou em situação de vulnerabilidade, foram retirados os condomínios de média e alta renda: todas as ARINE (por definição do PDOT, de interesse específico, ou seja, média e alta renda), os Setores Habitacionais de Regularização (que misturam ARIS e ARINE; as ARIS continuam na camada), o condomínio Village das Pedras e as demais áreas cuja renda média do responsável pelo domicílio (Censo 2022, setores que a área cobre, ponderada pelos domicílios) passa de 3 salários mínimos de 2022 (R$ 3.636, o teto de renda familiar do CadÚnico). Assentamentos e agrovilas de reforma agrária, acampamentos, aldeias, favelas e ocupações irregulares e ARIS ficam sempre. Como os setores rurais são grandes, a renda é uma aproximação. Por isso, as áreas residenciais do OpenStreetMap e os aglomerados de edificações detectados, que não trazem informação própria sobre quem mora ali, aparecem como <b>sem classificação de renda</b>: o popup mostra a renda média do setor censitário onde estão, mas isso não confirma que sejam de baixa renda. Para não haver duas classificações no mesmo lugar, essas áreas sem classificação foram retiradas sempre que tocam uma área oficial ou classificada (assentamento, núcleo rural, ARIS, favela etc.); entre uma área do OpenStreetMap e um aglomerado detectado, ficou a do OpenStreetMap.</p>
-                <p><b>Mesma área em fontes diferentes.</b> Quando duas áreas classificadas se sobrepõem (por exemplo, uma favela do IBGE e uma ARIS da SEDUH no mesmo lugar), vale uma ordem de prioridade: reforma agrária (INCRA, agrovilas, assentamentos, acampamentos) &gt; aldeias &gt; favelas e ocupações irregulares (IBGE) &gt; ARIS &gt; núcleos rurais, povoados e lugarejos (IBGE) &gt; parcelamentos urbanos isolados &gt; localidades com contorno estimado. Se a sobreposição cobre metade ou mais da área de menor prioridade, as duas viram uma só, com o contorno da de maior prioridade e a outra registrada em "Também identificado como" (13 casos, como Morro da Cruz e Capão Comprido). Se cobre menos da metade, a parte sobreposta é recortada da área de menor prioridade (14 casos, a maioria só encostos de borda).</p>
+                <p><b>Foco em baixa renda.</b> Como o estudo trata de assentamentos e ocupações de pessoas de baixa renda ou em situação de vulnerabilidade, foram retirados os condomínios de média e alta renda: todas as ARINE (por definição do PDOT, de interesse específico, ou seja, média e alta renda), os Setores Habitacionais de Regularização (que misturam ARIS e ARINE; as ARIS continuam na camada), o condomínio Village das Pedras e as demais áreas cuja renda média do responsável pelo domicílio (Censo 2022, setores que a área cobre, ponderada pelos domicílios) passa de 3 salários mínimos de 2022 (R$ 3.636, o teto de renda familiar do CadÚnico). Assentamentos e agrovilas de reforma agrária, acampamentos, aldeias, comunidades urbanas, ocupações irregulares e ARIS ficam sempre. Como os setores rurais são grandes, a renda é uma aproximação. Por isso, as áreas residenciais do OpenStreetMap e os aglomerados de edificações detectados, que não trazem informação própria sobre quem mora ali, aparecem como <b>sem classificação de renda</b>: o popup mostra a renda média do setor censitário onde estão, mas isso não confirma que sejam de baixa renda. Para não haver duas classificações no mesmo lugar, essas áreas sem classificação foram retiradas sempre que tocam uma área oficial ou classificada (assentamento, núcleo rural, ARIS, comunidade urbana etc.); entre uma área do OpenStreetMap e um aglomerado detectado, ficou a do OpenStreetMap.</p>
+                <p><b>Mesma área em fontes diferentes.</b> Quando duas áreas classificadas se sobrepõem (por exemplo, uma comunidade urbana do IBGE e uma ARIS da SEDUH no mesmo lugar), vale uma ordem de prioridade: reforma agrária (INCRA, agrovilas, assentamentos, acampamentos) &gt; aldeias &gt; comunidades urbanas e ocupações irregulares (IBGE) &gt; ARIS &gt; núcleos rurais, povoados e lugarejos (IBGE) &gt; parcelamentos urbanos isolados &gt; localidades com contorno estimado. Se a sobreposição cobre metade ou mais da área de menor prioridade, as duas viram uma só, com o contorno da de maior prioridade e a outra registrada em "Também identificado como" (13 casos, como Morro da Cruz e Capão Comprido). Se cobre menos da metade, a parte sobreposta é recortada da área de menor prioridade (14 casos, a maioria só encostos de borda).</p>
                 <p><b>Contorno em escala.</b> Quando a fonte traz só um ponto (Localidades e OpenStreetMap), o contorno foi estimado pelas ocupações mapeadas em volta dele (envoltória das edificações e lotes ligados entre si a até 60 m, num raio de até 1,2 km), para que a área apareça na escala do mapa.</p>
                 <p>Assentamentos federais conhecidos que ainda não têm polígono público (por exemplo, Pequeno William, Canaã, Antônio Júlio Nogueira e Oziel Alves I e III) aparecem como ponto ou pela agrovila do IBGE. O Acervo Fundiário do INCRA estava fora do ar durante a coleta (dezembro de 2026); os perímetros oficiais devem ser incorporados quando estiverem disponíveis.</p>
 
@@ -753,6 +750,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-pattern/1.0.0/leaflet-pattern.js"></script>
     
     <!-- Application Logic -->
-    <script src="js/app.js?v=20261214_46"></script>
+    <script src="js/app.js?v=20261214_47"></script>
 </body>
 </html>
